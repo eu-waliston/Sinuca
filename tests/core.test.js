@@ -28,3 +28,22 @@ test("8-ball vence ao encaçapar a preta depois de limpar o grupo",()=>{const ba
 test("bola é encaçapada antes de atravessar a borda da mesa",()=>{const p=new PhysicsEngine(),b=new Ball(1,12,12);b.vx=-220;b.vy=-220;let pocketed=false;for(let i=0;i<12&&b.active;i++)p.step([b],1/60,()=>{pocketed=true;});assert.equal(b.active,false);assert.equal(pocketed,true);});
 test("bola não escapa pela lateral fora da área das caçapas",()=>{const p=new PhysicsEngine(),b=new Ball(1,450,100);b.x=12;b.vx=-300;p.step([b],1/60);assert.ok(b.x>=b.r);assert.ok(b.x<=TABLE.width-b.r);});
 test("bola não escapa pelo fundo fora da área das caçapas",()=>{const p=new PhysicsEngine(),b=new Ball(1,300,12);b.vy=-300;p.step([b],1/60);assert.ok(b.y>=b.r);assert.ok(b.y<=TABLE.height-b.r);});
+
+test("8-ball só define o grupo quando a bola encaçapada corresponde ao primeiro contato",()=>{
+ const balls=[new Ball(1,100,100),new Ball(9,200,100)];
+ const r=evaluate("8ball",balls,{potted:[1],firstContact:9});
+ assert.equal(r.group,undefined);
+ assert.equal(r.foul,true);
+});
+test("8-ball mantém o grupo do jogador e pune contato no grupo oposto",()=>{
+ const balls=[new Ball(1,100,100),new Ball(9,200,100)];
+ const r=evaluate("8ball",balls,{potted:[9],firstContact:9,group:"solids"});
+ assert.equal(r.foul,true);
+ assert.match(r.message,/lisas/);
+});
+test("8-ball permite encaçapar somente bolas do grupo atribuído",()=>{
+ const balls=[new Ball(1,100,100),new Ball(9,200,100)];
+ const r=evaluate("8ball",balls,{potted:[1],firstContact:1,group:"stripes"});
+ assert.equal(r.foul,true);
+ assert.match(r.message,/riscadas/);
+});
