@@ -26,14 +26,15 @@ function endShot() {
     if (!shotActive) return;
     shotActive = false;
     const shooter = currentShooter;
-    const shooterGroup = group && groupOwner !== null && shooter === "ai"
+    const shooterIndex = shooter === "ai" ? 1 : opponent === "local" ? turn : 0;
+    const shooterGroup = group && groupOwner !== null && shooterIndex !== groupOwner
         ? (group === "solids" ? "stripes" : "solids")
         : group;
     const result = evaluate(mode, balls, { potted, firstContact, group: shooterGroup });
 
     if (result.group && !group) {
         group = result.group;
-        groupOwner = shooter === "ai" ? 1 : opponent === "local" ? turn : 0;
+        groupOwner = shooterIndex;
     }
 
     renderGroups();
