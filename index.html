@@ -1,32 +1,28 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e13">
-  <meta name="description" content="Jogo de sinuca em HTML5 Canvas com física, Spin e modos de jogo.">
-  <link rel="shortcut icon" href="assets/ball.png" type="image/x-icon">
-  <title>Bilhar &amp; Sinuca — com Spin</title>
-  <link rel="stylesheet" href="./styles/main.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a17"><meta name="description" content="Sinuca premium: física, estratégia e precisão.">
+<title>SINuca | Table Club</title><link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
-<h1>Bilhar &amp; Sinuca</h1>
-
-<div class="controls">
-  <div class="mode-select">
-    <button id="modePractice" class="active">Treino</button>
-    <button id="mode8ball">8-Ball</button>
-  </div>
-  <button id="reset">Nova partida</button>
-</div>
-
-<canvas id="game"></canvas>
-
-<div class="hint">
-  <b>Mouse/finger:</b> mirar · <b>Segurar:</b> carregar · <b>Soltar:</b> tacar<br>
-  <b>Arraste o círculo SPIN</b> (canto inferior esquerdo) para dar efeito (top/back/side)<br>
-  <b>Teclado:</b> ← → ajustam mira · Espaço carrega/taca · Esc cancela
-</div>
+<div class="ambient"></div>
+<header class="topbar"><a class="brand" href="#" aria-label="Sinuca Table Club"><span class="brand-mark">S</span><span>SIN<span class="gold">U</span>CA<small>TABLE CLUB</small></span></a><div class="top-actions"><span class="status"><i></i> MESA PRONTA</span><button id="soundToggle" class="icon-btn" aria-label="Ativar ou desativar som">♫</button></div></header>
+<main class="layout">
+<section class="intro"><div><p class="eyebrow">PRECISÃO • ESTRATÉGIA • ESTILO</p><h1>A próxima tacada<br><em>é sua.</em></h1><p class="sub">Uma mesa. Infinitas possibilidades. Domine o efeito, calcule os ângulos e jogue no seu ritmo.</p></div><div class="session"><span>SESSÃO ATUAL</span><strong id="sessionShots">0</strong><small>TACADAS</small></div></section>
+<section class="game-shell">
+<div class="game-head"><div><span class="eyebrow">TABLE Nº 01</span><h2 id="modeTitle">Treino livre</h2></div><div class="game-actions"><button id="pauseBtn" class="ghost">Ⅱ Pausar</button><button id="resetBtn" class="gold-btn">↻ Nova partida</button></div></div>
+<div class="table-wrap"><canvas id="game" width="992" height="568" aria-label="Mesa de sinuca interativa. Use mouse ou toque para mirar e segurar para tacar."></canvas><div id="pauseOverlay" class="overlay hidden"><div><span class="eyebrow">INTERVALO</span><h3>Respire. Recalcule.</h3><button id="resumeBtn" class="gold-btn">Retomar partida</button></div></div></div>
+<div class="game-foot"><div class="stat"><span>JOGADOR</span><strong id="playerName">Você</strong></div><div class="stat"><span>OBJETOS NA MESA</span><strong id="ballsLeft">15</strong></div><div class="stat"><span>RESULTADO</span><strong id="gameMessage">Mesa aberta</strong></div><div class="power"><span>FORÇA DA TACADA</span><div class="power-track"><i id="powerFill"></i></div></div></div>
+</section>
+<aside class="side-panel">
+<section class="panel"><div class="panel-title"><span class="eyebrow">CONFIGURAÇÃO</span><span class="dot"></span></div><label for="modeSelect">Modalidade</label><select id="modeSelect"><option value="practice">Treino livre</option><option value="8ball">8-Ball</option><option value="9ball">9-Ball</option></select>
+<label for="opponentSelect">Adversário</label><select id="opponentSelect"><option value="none">Sem adversário</option><option value="ai-easy">IA • Iniciante</option><option value="ai-medium">IA • Intermediária</option><option value="ai-hard">IA • Avançada</option><option value="local">2 jogadores • local</option></select>
+<div class="setting-row"><label for="sound">Efeitos sonoros</label><input id="sound" type="checkbox" checked></div><div class="setting-row"><label for="aimAssist">Linha de mira</label><input id="aimAssist" type="checkbox" checked></div><div class="setting-row"><label for="reducedMotion">Movimento reduzido</label><input id="reducedMotion" type="checkbox"></div></section>
+<section class="panel spin-panel"><div class="panel-title"><span class="eyebrow">CONTROLE DE EFEITO</span><span class="spin-value" id="spinValue">NEUTRO</span></div><div class="spin-control"><canvas id="spin" width="150" height="150" aria-label="Controle de efeito da bola branca. Arraste o ponto para definir o spin."></canvas><div class="spin-legend"><span>TOP</span><span>BACK</span><span>LEFT / RIGHT</span></div></div></section>
+<section class="panel stats-panel"><span class="eyebrow">SEU DESEMPENHO</span><div class="stats-grid"><div><strong id="totalGames">0</strong><span>PARTIDAS</span></div><div><strong id="bestShots">—</strong><span>MELHOR</span></div><div><strong id="winRate">0%</strong><span>VITÓRIAS</span></div></div><button id="clearStats" class="text-btn">Limpar estatísticas</button></section>
+</aside>
+</main>
+<footer><span>TABLE CLUB <b>•</b> EDIÇÃO 01</span><span>Mouse/toque: mirar • Segurar/soltar: tacar • ← →: ajustar ângulo • Espaço: tacada</span></footer>
 <script type="module" src="./src/main.js"></script>
-</body>
-</html>
+</body></html>
