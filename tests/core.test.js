@@ -16,3 +16,7 @@ test("8-ball identifica bola 8 antecipada como derrota",()=>{const balls=[...Arr
 test("8-ball aceita bola 8 após limpar o grupo",()=>{const balls=[...Array.from({length:7},(_,i)=>new Ball(i+1,100+i*25,100)),new Ball(8,300,100)];for(let i=0;i<7;i++)balls[i].active=false;balls[7].active=false;const r=evaluate("8ball",balls,{potted:[8],firstContact:8,group:"solids"});assert.match(r.message,/Vitória/);});
 test("IA produz tacada finita e com força limitada",()=>{const balls=rack("9ball"),plan=new ShotPlanner("ai-hard").choose(balls,{mode:"9ball"});assert.ok(plan);assert.ok(Number.isFinite(plan.angle));assert.ok(plan.power>=.25&&plan.power<=.82);});
 test("IA não tenta tacar sem bola branca",()=>{const balls=rack("9ball").filter(b=>!b.cue);assert.equal(new ShotPlanner().choose(balls),null);});
+
+test("8-ball assigns solids after a non-scratch pot",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[1],firstContact:9});assert.equal(r.group,"solids");});
+test("8-ball does not assign groups after a scratch",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[0,1],firstContact:9});assert.equal(r.group,undefined);});
+test("8-ball keeps the assigned group between turns",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[9],firstContact:1,group:"solids"});assert.equal(r.group,"solids");});
