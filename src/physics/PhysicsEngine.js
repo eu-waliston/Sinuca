@@ -12,13 +12,18 @@ export class PhysicsEngine {
     }
     this.collideBalls(balls,onCollision);
     for(const b of balls){if(!b.active)continue;
-      const pocket=POCKETS.find(p=>Math.hypot(b.x-p.x,b.y-p.y)<p.r-b.r*.12);
+      // A bola precisa ser capturada antes de atravessar a borda da mesa.
+      // O raio efetivo inclui parte do raio da bola para cobrir toda a boca da caçapa.
+      const pocket=POCKETS.find(p=>Math.hypot(b.x-p.x,b.y-p.y)<=p.r+b.r*.5);
       if(pocket){b.active=false;b.vx=b.vy=0;onPocket(b);continue;}
-      const nearPocket=(x,y)=>POCKETS.some(p=>Math.hypot(x-p.x,y-p.y)<p.r+8);
+      const nearPocket=(x,y)=>POCKETS.some(p=>Math.hypot(x-p.x,y-p.y)<=p.r+b.r*.5);
       if(b.x<b.r&&!nearPocket(0,b.y)){b.x=b.r;b.vx=Math.abs(b.vx)*PHYSICS.wall;}
-      if(b.x>TABLE.width-b.r&&!nearPocket(TABLE.width,b.y)){b.x=TABLE.width-b.r;b.vx=-Math.abs(b.vx)*PHYSICS.wall;}
+      else if(b.x>TABLE.width-b.r&&!nearPocket(TABLE.width,b.y)){b.x=TABLE.width-b.r;b.vx=-Math.abs(b.vx)*PHYSICS.wall;}
       if(b.y<b.r&&!nearPocket(b.x,0)){b.y=b.r;b.vy=Math.abs(b.vy)*PHYSICS.wall;}
-      if(b.y>TABLE.height-b.r&&!nearPocket(b.x,TABLE.height)){b.y=TABLE.height-b.r;b.vy=-Math.abs(b.vy)*PHYSICS.wall;}
+      else if(b.y>TABLE.height-b.r&&!nearPocket(b.x,TABLE.height)){b.y=TABLE.height-b.r;b.vy=-Math.abs(b.vy)*PHYSICS.wall;}
+      // Safety net: never leave an active ball outside the playable surface.
+      if(b.x<0||b.x>TABLE.width){b.x=clamp(b.x,b.r,TABLE.width-b.r);b.vx*=-PHYSICS.wall;}
+      if(b.y<0||b.y>TABLE.height){b.y=clamp(b.y,b.r,TABLE.height-b.r);b.vy*=-PHYSICS.wall;}
     }
   }
   collideBalls(balls,onCollision){
