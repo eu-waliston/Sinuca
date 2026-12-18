@@ -8,7 +8,7 @@ export class PhysicsEngine {
       if(speed<=PHYSICS.stop){b.vx=0;b.vy=0;b.spinX*=Math.max(0,1-4*dt);b.spinY*=Math.max(0,1-4*dt);continue;}
       if(b.cue&&Math.abs(b.spinY)>.002){const curve=b.spinY*PHYSICS.spinCurve*dt,c=Math.cos(curve),s=Math.sin(curve),vx=b.vx*c-b.vy*s;b.vy=b.vx*s+b.vy*c;b.vx=vx;}
       const decel=PHYSICS.rolling+(PHYSICS.sliding-PHYSICS.rolling)*Math.min(1,speed/PHYSICS.threshold),next=Math.max(0,speed-decel*dt),ratio=next/speed;
-      b.vx*=ratio;b.vy*=ratio;b.spinX*=Math.max(0,1-PHYSICS.spinDecay*dt);b.spinY*=Math.max(0,1-PHYSICS.spinDecay*dt);b.roll+=speed*dt/b.r;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      b.vx*=ratio;b.vy*=ratio;b.spinX*=Math.max(0,1-PHYSICS.spinDecay*dt);b.spinY*=Math.max(0,1-PHYSICS.spinDecay*dt);b.roll=(b.roll+speed*dt/b.r)%(Math.PI*2);b.x+=b.vx*dt;b.y+=b.vy*dt;
     }
     this.collideBalls(balls,onCollision);
     for(const b of balls){if(!b.active)continue;

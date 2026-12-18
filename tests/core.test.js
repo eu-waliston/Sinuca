@@ -20,3 +20,7 @@ test("IA não tenta tacar sem bola branca",()=>{const balls=rack("9ball").filter
 test("8-ball assigns solids after a non-scratch pot",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[1],firstContact:9});assert.equal(r.group,"solids");});
 test("8-ball does not assign groups after a scratch",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[0,1],firstContact:9});assert.equal(r.group,undefined);});
 test("8-ball keeps the assigned group between turns",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[9],firstContact:1,group:"solids"});assert.equal(r.group,"solids");});
+
+test("8-ball avisa quando o jogador acerta o grupo adversário",()=>{const balls=[new Ball(1,100,100),new Ball(9,200,100)];const r=evaluate("8ball",balls,{potted:[],firstContact:9,group:"solids"});assert.equal(r.foul,true);assert.match(r.message,/lisas/);});
+test("8-ball encerra imediatamente em derrota ao encaçapar a preta antes de limpar o grupo",()=>{const balls=[new Ball(1,100,100),new Ball(8,200,100)];balls[1].active=false;const r=evaluate("8ball",balls,{potted:[8],firstContact:1,group:"solids"});assert.equal(r.over,true);assert.match(r.message,/Fim de jogo: derrota/);});
+test("8-ball vence ao encaçapar a preta depois de limpar o grupo",()=>{const balls=[new Ball(8,200,100)];balls[0].active=false;const r=evaluate("8ball",balls,{potted:[8],firstContact:8,group:"solids"});assert.equal(r.over,true);assert.match(r.message,/Vitória/);});
