@@ -1,7 +1,1 @@
-{
-  "name": "sinuca",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": { "test": "node --test" }
-}
+{"name":"sinuca-table-club","version":"2.0.0","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check src/main.js && node --check src/physics/PhysicsEngine.js && node --check src/render/Renderer.js && node --check src/input/InputController.js && node --check src/modes/rules.js && node --check src/ai/ShotPlanner.js"}}

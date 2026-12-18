@@ -1,81 +1,36 @@
-# 🎱 Bilhar & Sinuca — Spin
+# SINUCA | Table Club 🎱
 
-Jogo de sinuca para navegador desenvolvido com **HTML5, CSS3, JavaScript ES Modules e Canvas 2D**, com simulação física, efeitos de Spin e modos de treino e 8-Ball.
+Jogo de sinuca para navegador com identidade visual premium, Canvas 2D, física modular e controles por mouse, toque e teclado.
 
-## Funcionalidades
-
-- Mesa e bolas renderizadas em Canvas 2D.
-- Colisões entre bolas e com as tabelas.
-- Atrito de rolamento e deslizamento.
-- Spin superior, inferior e lateral.
-- Mira, bola fantasma, taco e indicador de força.
-- Efeitos sonoros sintetizados com Web Audio API.
-- Modos Treino e 8-Ball (implementação atual simplificada, ainda não representa todas as regras oficiais).
-- Controles por mouse, touch e teclado.
-
-## Executar localmente
-
-É necessário servir os arquivos por HTTP para resolver os módulos ES.
-
-```bash
-git clone https://github.com/eu-waliston/Sinuca.git
-cd Sinuca
-python3 -m http.server 8000
-```
-
-Acesse http://localhost:8000.
-
-## Controles
-
-| Entrada | Ação |
-|---|---|
-| Mouse / toque | Mirar |
-| Segurar e soltar | Carregar e executar tacada |
-| Arrastar o controle SPIN | Aplicar efeito |
-| ← / → | Ajustar a mira |
-| Espaço | Carregar e executar tacada |
-| ESC | Cancelar carregamento |
-
-## Estrutura
-
-```text
-Sinuca/
-├── index.html
-├── package.json
-├── config/GameConfig.js
-├── src/
-│   ├── main.js
-│   ├── core/Game.js
-│   └── audio/AudioManager.js
-├── styles/main.css
-└── tests/config.test.js
-```
-
-A inicialização, configuração e áudio estão separados em módulos. Para reduzir o risco de regressões durante a primeira migração, a física, renderização, modos e entrada continuam agrupados em `src/core/Game.js`; a extração desses sistemas segue como próxima etapa de modularização.
-
-## Parâmetros preservados
-
-| Parâmetro | Valor |
-|---|---:|
-| Mundo lógico | 900 × 450 |
-| Raio das bolas | 11 |
-| Passo fixo | 1/240 s |
-| Elasticidade bola-bola | 0,96 |
-| Elasticidade da tabela | 0,72 |
-| Velocidade máxima | 1950 |
-| Velocidade mínima | 320 |
-
-## Testes
-
+## Executar
 ```bash
 npm test
-```
+npm run check
+python3 -m http.server 8000
+``
+Abra http://localhost:8000.
 
-## Limitações conhecidas
+## Arquitetura
+- `src/entities`: bolas e montagem de racks.
+- `src/physics`: integração, atrito, spin, colisões e caçapas.
+- `src/render`: mesa, iluminação, materiais, bolas e mira.
+- `src/input`: Pointer Events e teclado.
+- `src/modes`: avaliação das regras e estados de jogo.
+- `src/ai`: seleção heurística de tacadas por dificuldade.
+- `src/services`: persistência local de estatísticas.
+- `src/config.js`: dimensões e parâmetros físicos.
 
-- O modo 8-Ball atual é uma implementação inicial simplificada.
-- A nova identidade visual premium e a perspectiva 2D com profundidade pertencem à próxima fase.
+## Recursos desta entrega
+- Mesa premium em perspectiva 2D, madeira, feltro esmeralda, caçapas e iluminação.
+- HUD, pausa, reinício, configuração de modalidade, adversário e acessibilidade básica.
+- Treino, racks 8-Ball e 9-Ball, avaliação inicial de regras e IA heurística em três níveis.
+- Dois jogadores locais (hot-seat), estatísticas persistidas no navegador, efeitos sonoros e controle de spin.
+- Testes automatizados de configuração, rack, física e regras.
 
-## Créditos
+## Escopo e limitações conhecidas
+- 8-Ball e 9-Ball possuem validação inicial de tacadas e condições de vitória; ainda não equivalem a um árbitro oficial completo para todas as variantes de regras (break, faltas específicas, ball-in-hand, chamadas e combinações).
+- O modo local alterna jogadores no mesmo dispositivo. Multiplayer online com sincronização autoritativa, matchmaking e servidor de partidas não faz parte desta entrega.
+- Snooker, replay determinístico, treino guiado, temas customizáveis e integração de publicação permanecem como evolução futura.
+- A IA usa heurística geométrica de alvo/caçapa, não busca profunda nem simulação de múltiplas tacadas.
 
-Desenvolvido por [Waliston Eurípedes](https://github.com/eu-waliston).
+Projeto desenvolvido por [Waliston Eurípedes](https://github.com/eu-waliston).
