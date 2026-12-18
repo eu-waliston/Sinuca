@@ -9,10 +9,13 @@ export function evaluate(mode,balls,shot){
  }
  const solids=[1,2,3,4,5,6,7],stripes=[9,10,11,12,13,14,15];
  let group=shot.group;
- if(!group&&!cueScratch&&first&&potted.some(n=>n>0&&n!==8)){
-  const firstPotted=potted.find(n=>n>0&&n!==8);group=firstPotted<=7?"solids":"stripes";
+ // A mesa só deixa de estar aberta quando o jogador encaçapa legalmente
+ // uma bola do grupo que atingiu primeiro.
+ if(!group&&!cueScratch&&first&&potted.includes(first)&&first!==8){
+  group=solids.includes(first)?"solids":"stripes";
  }
- const own=group==="solids"?solids:stripes,remaining=group?own.some(n=>active(n)):true;
+ const own=group==="solids"?solids:stripes;
+ const remaining=group?own.some(n=>active(n)):true;
  const legalFirst=!group||(own.includes(first)||(first===8&&!remaining));
  const wrongGroup=!!group&&first>0&&first!==8&&!own.includes(first);
  const foul=cueScratch||!first||!legalFirst;
