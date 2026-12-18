@@ -23,11 +23,47 @@ function start() {
 function setAim(p) { const cue = balls.find(b => b.cue && b.active); if (!cue || !p || charging || !stopped() || over || currentShooter !== "player" || aiTimer) return; angle = Math.atan2(p.y - cue.y, p.x - cue.x); }
 function shoot() { if (over || paused || !stopped() || !charging) return; const cue = balls.find(b => b.cue && b.active); if (!cue) { charging = false; return; } charging = false; shotActive = true; const speed = PHYSICS.minSpeed + power * (PHYSICS.maxSpeed - PHYSICS.minSpeed); cue.vx = Math.cos(angle) * speed; cue.vy = Math.sin(angle) * speed; cue.spinX = spin.x; cue.spinY = spin.y; shots++; stats.saveShot(); $("sessionShots").textContent = shots; power = 0; firstContact = null; potted = []; audio("cue"); }
 function endShot() {
-    if (!shotActive) return; shotActive = false; const result = evaluate(mode, balls, { potted, firstContact, group }); if (result.group && !group) { group = result.group; groupOwner = currentShooter === "ai" ? 1 : opponent === "local" ? turn : 0; } else group = result.group ?? group; renderGroups(); $("gameMessage").textContent = result.message; $("ballsLeft").textContent = balls.filter(b => b.active && !b.cue).length;
-    if (result.over) { over = true; stats.finish(result.message.startsWith("Vitória"), shots); renderStats(); }
-    else if (opponent === "local" && mode !== "practice") { turn = result.foul ? turn : 1 - turn; $("playerName").textContent = turn ? "Jogador 2" : "Jogador 1"; }
-    if (opponent.startsWith("ai-")) { if (currentShooter === "ai") { currentShooter = "player"; } else if (!result.over) { currentShooter = "ai"; aiWait = performance.now() + 700; } }
-    potted = []; firstContact = null;
+    if (!shotActive) return;
+    shotActive = false;
+    const shooter = currentShooter;
+    const shooterIndex = shooter === "ai" ? 1 : opponent === "local" ? turn : 0;
+    const shooterGroup = group && groupOwner !== null && shooterIndex !== groupOwner
+        ? (group === "solids" ? "stripes" : "solids")
+        : group;
+    const result = evaluate(mode, balls, { potted, firstContact, group: shooterGroup });
+
+    if (result.group && !group) {
+        group = result.group;
+        groupOwner = shooterIndex;
+    }
+
+    renderGroups();
+    $("gameMessage").textContent = result.message;
+    $("ballsLeft").textContent = balls.filter(ball => ball.active && !ball.cue).length;
+
+    if (result.over) {
+        over = true;
+        stats.finish(result.message.startsWith("Vitória"), shots);
+        renderStats();
+        if (mode === "8ball" && potted.includes(8)) {
+            setTimeout(() => start(), 1800);
+        }
+    } else if (opponent === "local" && mode !== "practice") {
+        if (!result.keepTurn) turn = 1 - turn;
+        $("playerName").textContent = turn ? "Jogador 2" : "Jogador 1";
+    } else if (opponent.startsWith("ai-") && mode !== "practice") {
+        if (shooter === "ai") {
+            currentShooter = result.keepTurn ? "ai" : "player";
+        } else {
+            currentShooter = result.keepTurn ? "player" : "ai";
+        }
+        if (currentShooter === "ai") aiWait = performance.now() + 700;
+    } else {
+        currentShooter = "player";
+    }
+
+    potted = [];
+    firstContact = null;
 }
 function respotCue() { const cue = balls.find(b => b.cue); if (!cue) return; cue.active = true; cue.x = 220; cue.y = 235; cue.vx = cue.vy = 0; cue.spinX = cue.spinY = 0; for (let i = 0; i < balls.length; i++) { const other = balls[i]; if (other !== cue && other.active && Math.hypot(other.x - cue.x, other.y - cue.y) < cue.r + other.r + 2) { cue.x = 190; cue.y = 235; break; } } }
 function update(dt) {
