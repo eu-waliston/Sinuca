@@ -1,169 +1,81 @@
 # 🎱 Bilhar & Sinuca — Spin
 
-Um jogo de bilhar e sinuca desenvolvido com **HTML5, CSS3 e JavaScript puro**, com física de colisões, movimentação dinâmica das bolas, efeitos de rotação (*Spin*) e diferentes modos de jogo.
+Jogo de sinuca para navegador desenvolvido com **HTML5, CSS3, JavaScript ES Modules e Canvas 2D**, com simulação física, efeitos de Spin e modos de treino e 8-Ball.
 
-O projeto busca reproduzir a experiência de uma partida de sinuca diretamente no navegador, combinando mecânicas interativas, simulação física e uma interface visual imersiva, sem depender de engines ou bibliotecas externas.
+## Funcionalidades
 
-## 🎮 Sobre o projeto
-
-O **Bilhar & Sinuca — Spin** é um jogo web interativo no qual o jogador pode praticar tacadas ou disputar partidas no modo 8-Ball.
-
-Um dos principais diferenciais é o sistema de Spin, que permite controlar o ponto de impacto na bola branca e alterar seu comportamento após a tacada, adicionando uma camada estratégica à experiência.
-
-Toda a simulação acontece em um elemento HTML Canvas, com atualização física em tempo real.
-
-## ✨ Funcionalidades
-
-### 🕹️ Modos de jogo
-
-- **Treino:** jogabilidade livre para praticar tacadas e explorar a física da mesa.
-- **8-Ball:** modo baseado nas regras tradicionais, com bolas lisas, listradas e bola 8.
-- **Nova partida:** reinicialização completa da mesa e das estatísticas.
-
-### 🎱 Física e movimentação
-
-- Simulação de colisões entre bolas.
-- Colisões com as bordas da mesa.
+- Mesa e bolas renderizadas em Canvas 2D.
+- Colisões entre bolas e com as tabelas.
 - Atrito de rolamento e deslizamento.
-- Conservação parcial de energia nas colisões.
-- Detecção de caçapas.
-- Rotação visual das bolas durante o movimento.
-- Subdivisão adaptativa dos passos de simulação para maior estabilidade.
+- Spin superior, inferior e lateral.
+- Mira, bola fantasma, taco e indicador de força.
+- Efeitos sonoros sintetizados com Web Audio API.
+- Modos Treino e 8-Ball (implementação atual simplificada, ainda não representa todas as regras oficiais).
+- Controles por mouse, touch e teclado.
 
-### 🌀 Sistema de Spin
+## Executar localmente
 
-O sistema de efeito permite controlar a rotação aplicada à bola branca:
+É necessário servir os arquivos por HTTP para resolver os módulos ES.
 
-| Efeito | Comportamento |
-|---|---|
-| Top Spin | Impulsiona a bola para frente após o contato. |
-| Back Spin | Produz efeito de recuo após o contato. |
-| Side Spin | Altera a trajetória da bola durante o movimento. |
-| Spin neutro | Mantém a trajetória sem efeito adicional. |
+```bash
+git clone https://github.com/eu-waliston/Sinuca.git
+cd Sinuca
+python3 -m http.server 8000
+```
 
-O controle é realizado por meio de um seletor circular interativo posicionado na interface do jogo.
+Acesse http://localhost:8000.
 
-### 🎯 Sistema de mira e tacada
-
-- Linha de mira dinâmica.
-- Previsão visual do ponto de contato.
-- Representação da bola fantasma.
-- Taco com animação de recuo.
-- Carregamento progressivo da força.
-- Barra visual de potência.
-
-### 🔊 Sistema de áudio
-
-Efeitos sonoros sintetizados dinamicamente utilizando Web Audio API:
-
-- Contato entre bolas.
-- Colisão com as bordas.
-- Queda nas caçapas.
-- Impacto do taco.
-
-Não são necessários arquivos externos de áudio.
-
-### 📊 Interface e indicadores
-
-- Contador de tacadas.
-- Contador de bolas encaçapadas.
-- Identificação do grupo de bolas no modo 8-Ball.
-- Mensagens de estado e resultado.
-- Indicador visual de força.
-- Interface adaptada para interação com mouse e dispositivos touch.
-
-## 🖥️ Controles
+## Controles
 
 | Entrada | Ação |
 |---|---|
-| Mouse | Mirar na direção desejada |
-| Segurar botão esquerdo | Carregar força |
-| Soltar botão esquerdo | Executar tacada |
-| Arrastar controle SPIN | Aplicar efeitos |
-| ← / → | Ajustar direção da mira |
+| Mouse / toque | Mirar |
+| Segurar e soltar | Carregar e executar tacada |
+| Arrastar o controle SPIN | Aplicar efeito |
+| ← / → | Ajustar a mira |
 | Espaço | Carregar e executar tacada |
 | ESC | Cancelar carregamento |
 
-**Dispositivos móveis:** toque, arraste e solte para controlar as tacadas.
-
-## 🛠️ Tecnologias utilizadas
-
-| Tecnologia | Aplicação |
-|---|---|
-| HTML5 | Estrutura da aplicação |
-| CSS3 | Interface e estilização |
-| JavaScript (ES6+) | Lógica e mecânicas do jogo |
-| HTML5 Canvas | Renderização gráfica |
-| Web Audio API | Geração de efeitos sonoros |
-| RequestAnimationFrame | Ciclo de renderização |
-| Pointer/Touch Events | Interação com dispositivos |
-
-**Dependências externas:** nenhuma.
-
-## 🚀 Como executar
-
-O projeto não exige instalação de dependências, compilação ou configuração de ambiente.
-
-1. Clone o repositório:
-
-```bash
-git clone https://github.com/eu-waliston/bilhar-spin.git
-```
-
-2. Entre na pasta:
-
-```bash
-cd bilhar-spin
-```
-
-3. Abra o arquivo `index.html` diretamente no navegador.
-
-Também é possível utilizar a extensão Live Server do VS Code para executar o projeto em um servidor local.
-
-## 📁 Estrutura do projeto
+## Estrutura
 
 ```text
-bilhar-spin/
+Sinuca/
 ├── index.html
-└── README.md
+├── package.json
+├── config/GameConfig.js
+├── src/
+│   ├── main.js
+│   ├── core/Game.js
+│   └── audio/AudioManager.js
+├── styles/main.css
+└── tests/config.test.js
 ```
 
-A implementação atual concentra a estrutura, os estilos e a lógica do jogo em um único arquivo HTML.
+A inicialização, configuração e áudio estão separados em módulos. Para reduzir o risco de regressões durante a primeira migração, a física, renderização, modos e entrada continuam agrupados em `src/core/Game.js`; a extração desses sistemas segue como próxima etapa de modularização.
 
-## 🧠 Aspectos técnicos
+## Parâmetros preservados
 
-O projeto utiliza um ciclo de simulação física com passo fixo de **1/240 segundo**, separado do ciclo de renderização.
+| Parâmetro | Valor |
+|---|---:|
+| Mundo lógico | 900 × 450 |
+| Raio das bolas | 11 |
+| Passo fixo | 1/240 s |
+| Elasticidade bola-bola | 0,96 |
+| Elasticidade da tabela | 0,72 |
+| Velocidade máxima | 1950 |
+| Velocidade mínima | 320 |
 
-Entre os principais parâmetros físicos estão:
+## Testes
 
-- Atrito variável conforme a velocidade.
-- Elasticidade configurável para colisões.
-- Controle de velocidade mínima e máxima.
-- Decaimento progressivo do Spin.
-- Substeps adaptativos para movimentações rápidas.
-- Separação de bolas sobrepostas durante colisões.
+```bash
+npm test
+```
 
-Essa abordagem busca proporcionar movimentos mais consistentes e uma experiência de jogo fluida.
+## Limitações conhecidas
 
-## 🔮 Possíveis evoluções
+- O modo 8-Ball atual é uma implementação inicial simplificada.
+- A nova identidade visual premium e a perspectiva 2D com profundidade pertencem à próxima fase.
 
-- [ ] Sistema completo de regras e faltas do 8-Ball.
-- [ ] Inteligência artificial para adversários.
-- [ ] Modo multiplayer local e online.
-- [ ] Histórico de partidas e estatísticas.
-- [ ] Diferentes mesas e personalização visual.
-- [ ] Sistema de dificuldade.
-- [ ] Efeitos visuais adicionais.
-- [ ] Melhorias na precisão da simulação física.
+## Créditos
 
-## 📄 Licença
-
-Projeto desenvolvido para fins de estudo, experimentação e desenvolvimento de jogos web.
-
-A licença de distribuição deverá ser definida pelo mantenedor do repositório.
-
----
-
-**Desenvolvido por [Waliston Eurípedes](https://github.com/eu-waliston).**
-
-🎱 Física, estratégia e precisão. Cada tacada faz diferença.
+Desenvolvido por [Waliston Eurípedes](https://github.com/eu-waliston).
