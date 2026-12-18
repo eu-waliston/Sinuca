@@ -2,6 +2,12 @@ import { R, PW, PH, BORDER, UI_AREA, CW, CH, SPIN_UI, POWER_BAR, ROLLING_DECEL, 
 import { AudioManager } from "../audio/AudioManager.js";
 
 export function startGame() {
+const audio = new AudioManager();
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+canvas.width = CW;
+canvas.height = CH;
+
 /* ============================== CONSTANTES ============================== */
 
 
