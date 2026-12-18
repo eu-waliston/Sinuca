@@ -8,11 +8,6 @@ export const CH = PH + BORDER * 2 + UI_AREA;
 export const SPIN_UI   = { x: 85,  y: CH - 55, r: 38 };
 export const POWER_BAR = { x: 190, y: CH - 62, w: CW - 250, h: 18 };
 
-export const canvas = document.getElementById("game");
-export const ctx = canvas.getContext("2d");
-canvas.width = CW;
-canvas.height = CH;
-
 // Física
 export const ROLLING_DECEL = 200;   // atrito de rolamento (baixo)
 export const SLIDING_DECEL = 950;   // atrito de deslizamento (alto)
