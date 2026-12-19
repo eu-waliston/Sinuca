@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="84" viewBox="0 0 1200 84" role="img" aria-label="Taco de sinuca de madeira">
+  <defs>
+    <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d9aa"/>
+      <stop offset=".18" stop-color="#c58a59"/>
+      <stop offset=".42" stop-color="#f1d2a0"/>
+      <stop offset=".72" stop-color="#a96643"/>
+      <stop offset="1" stop-color="#4a2525"/>
+    </linearGradient>
+    <linearGradient id="butt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#70433a"/>
+      <stop offset=".28" stop-color="#1c171a"/>
+      <stop offset=".52" stop-color="#3c2528"/>
+      <stop offset=".82" stop-color="#100e13"/>
+      <stop offset="1" stop-color="#7e4d39"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0bd"/>
+      <stop offset=".45" stop-color="#c99551"/>
+      <stop offset="1" stop-color="#63401f"/>
+    </linearGradient>
+    <linearGradient id="ferrule" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7e5"/>
+      <stop offset=".5" stop-color="#d9c8ab"/>
+      <stop offset="1" stop-color="#756252"/>
+    </linearGradient>
+    <pattern id="wrap" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <path d="M0 0V12" stroke="#b17c55" stroke-width="2" opacity=".48"/>
+      <path d="M6 0V12" stroke="#0a090d" stroke-width="2" opacity=".78"/>
+    </pattern>
+    <filter id="softShadow" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <ellipse cx="598" cy="66" rx="570" ry="8" fill="#000" opacity=".55" filter="url(#softShadow)"/>
+  <path d="M16 20 Q20 12 34 12 H180 Q222 14 254 24 L1148 37 L1148 47 L254 60 Q220 70 180 72 H34 Q20 72 16 64 Q8 42 16 20Z" fill="#100a0d" opacity=".9"/>
+  <path d="M20 21 Q23 16 37 16 H182 Q220 18 252 27 L252 57 Q220 66 182 68 H37 Q23 68 20 63 Q13 42 20 21Z" fill="url(#butt)" stroke="#9a6a4c" stroke-width="1.5"/>
+  <path d="M37 18 H184 Q219 20 249 29 V55 Q219 64 184 66 H37 Q25 66 24 58 V26 Q25 18 37 18Z" fill="url(#wrap)" opacity=".82"/>
+  <path d="M36 18 H46 V66 H36 Q25 66 24 58 V26 Q25 18 36 18Z" fill="#171217" stroke="#c08b59" stroke-width="1.4"/>
+  <path d="M50 18 H55 V66 H50Z" fill="url(#gold)"/>
+  <path d="M224 22 L231 23 V61 L224 62Z" fill="url(#gold)"/>
+  <path d="M238 23 L245 24 V60 L238 61Z" fill="#26161a" stroke="#c99559" stroke-width="1"/>
+  <path d="M250 26 L1148 37 L1148 47 L250 58Z" fill="url(#shaft)" stroke="#70442e" stroke-width="1"/>
+  <path d="M260 29 L1145 39" stroke="#fff0c8" stroke-width="2" opacity=".56" fill="none"/>
+  <path d="M270 54 L1144 45" stroke="#492722" stroke-width="1.4" opacity=".42" fill="none"/>
+  <path d="M640 33 L860 36" stroke="#fff0d2" stroke-width="1" opacity=".18"/>
+  <path d="M938 36 L1090 38" stroke="#6d382b" stroke-width="1" opacity=".24"/>
+  <path d="M1135 37 L1168 39 L1173 42 L1168 45 L1135 47Z" fill="url(#ferrule)" stroke="#73563f" stroke-width="1"/>
+  <path d="M1167 39 L1184 40 L1189 42 L1184 44 L1167 45Z" fill="#8ab5c7" stroke="#416577" stroke-width="1"/>
+  <path d="M1187 40 L1196 41 L1199 42 L1196 43 L1187 44Z" fill="#d9eaf0"/>
+</svg>
