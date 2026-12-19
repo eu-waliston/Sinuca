@@ -9,7 +9,7 @@ export class Renderer{
   this.cueSprite=new Image();
   this.cueSprite.onload=()=>{this.cueSpriteLoaded=true;};
   this.cueSprite.onerror=()=>{this.cueSpriteLoaded=false;};
-  this.cueSprite.src="https://images.rawpixel.com/image_png_social_landscape/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA0L2pvYjcyMS0wMjgtcC5wbmc.png";
+  this.cueSprite.src=new URL("../../assets/cue.svg",import.meta.url).href;
  }
  emit(x,y,color="#ffffff",count=8,strength=1){if(!this.effectsEnabled)return;for(let i=0;i<count&&this.particles.length<220;i++){const a=Math.random()*Math.PI*2,s=(.35+Math.random()*.8)*strength;this.particles.push({x:47+x,y:47+y,vx:Math.cos(a)*s*90,vy:Math.sin(a)*s*90,life:.25+Math.random()*.35,max:.6,size:1+Math.random()*2,color});}}
  tickEffects(dt){const step=Math.min(.05,Math.max(0,dt));for(const p of this.particles){p.x+=p.vx*step;p.y+=p.vy*step;p.vx*=Math.pow(.08,step);p.vy*=Math.pow(.08,step);p.life-=step;}this.particles=this.particles.filter(p=>p.life>0);}
@@ -61,11 +61,9 @@ export class Renderer{
   c.translate(x-dx*pull,y-dy*pull);
   c.rotate(Math.atan2(dy,dx));
   if(this.cueSpriteLoaded){
-   const w=this.cueSprite.width,h=this.cueSprite.height;
-   c.rotate(.38);
    c.shadowColor="#000c";
    c.shadowBlur=8;
-   c.drawImage(this.cueSprite,0,h*.18,w,h*.74,-345,-53,345,240);
+   c.drawImage(this.cueSprite,-345,-12,345,24);
   }else{
    c.shadowColor="#000c";
    c.shadowBlur=9;
