@@ -66,6 +66,10 @@ export class OnlineClient {
     };
   }
 
+  async fetchLeaderboard() {
+    return this.request("/api/leaderboard");
+  }
+
   async shoot({ angle, power, spinX = 0, spinY = 0 }) {
     if (!this.session) throw new Error("Entre em uma sala antes de jogar.");
     return this.request(`/api/rooms/${encodeURIComponent(this.session.code)}/action`, {
