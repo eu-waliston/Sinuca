@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Ball, rack } from "../src/entities/Ball.js";
+import { rack } from "../src/entities/Ball.js";
 import { PHYSICS } from "../src/config.js";
 import { PhysicsEngine } from "../src/physics/PhysicsEngine.js";
 import { evaluate } from "../src/modes/rules.js";
@@ -70,6 +70,7 @@ function snapshot(room, playerId) {
     })),
     group: room.group,
     groupOwner: room.groupOwner,
+    pottedHistory: room.pottedHistory,
     shotActive: Boolean(room.shot),
     shots: room.shots,
     message: room.message,
@@ -161,8 +162,9 @@ export function createGameServer(options = {}) {
     const room = {
       code, mode, players: [player], balls: rack(mode), turn: 0,
       group: null, groupOwner: null, status: "waiting", shot: null,
-      shots: 0, message: "Aguardando o segundo jogador.", winner: null,
-      clients: new Set(), updatedAt: Date.now(), recorded: false
+      shots: 0, pottedHistory: [], message: "Aguardando o segundo jogador.", winner: null,
+      clients: new Set(), updatedAt: Date.now(), createdAt: Date.now(),
+      lastBroadcastAt: 0, recorded: false
     };
     rooms.set(code, room);
     return { code, playerId: player.id, mode, status: room.status };
@@ -256,6 +258,12 @@ export function createGameServer(options = {}) {
 
   function tick() {
     for (const room of rooms.values()) {
+      const now = Date.now();
+      if (room.status === "finished" || (room.status === "waiting" && now - room.createdAt > 30 * 60_000) ||
+          (room.status === "playing" && now - room.updatedAt > 6 * 60 * 60_000)) {
+        if (room.clients.size === 0) rooms.delete(room.code);
+        continue;
+      }
       if (room.status !== "playing" || !room.shot) continue;
       for (let frame = 0; frame < 4; frame++) {
         physics.step(
@@ -263,6 +271,8 @@ export function createGameServer(options = {}) {
           PHYSICS.fixed,
           ball => {
             room.shot?.potted.push(ball.number);
+            room.pottedHistory.push({ number: ball.number, color: ball.color, stripe: ball.stripe });
+            if (room.pottedHistory.length > 30) room.pottedHistory.shift();
             if (ball.cue) respotCue(room);
           },
           (a, b) => {
@@ -276,7 +286,10 @@ export function createGameServer(options = {}) {
         );
       }
       if (physics.allStopped(room.balls)) finishShot(room);
-      else broadcast(room);
+      else if (Date.now() - room.lastBroadcastAt >= 50) {
+        room.lastBroadcastAt = Date.now();
+        broadcast(room);
+      }
     }
   }
 
@@ -295,7 +308,7 @@ export function createGameServer(options = {}) {
     const heartbeat = setInterval(() => {
       if (!res.destroyed && !res.writableEnded) res.write(": keepalive\n\n");
     }, 15_000);
-    req.on("close", () => {
+    res.on("close", () => {
       clearInterval(heartbeat);
       room.clients.delete(client);
     });
@@ -339,16 +352,13 @@ export function createGameServer(options = {}) {
         } catch {
           history = [];
         }
-        const scores = new Map();
+            const scores = new Map();
         for (const match of history) {
-          const current = scores.get(match.winner) ?? { name: match.winner, wins: 0, games: 0 };
-          current.wins++;
-          scores.set(match.winner, current);
           for (const playerName of match.players ?? []) {
-            if (playerName === match.winner) continue;
-            const opponent = scores.get(playerName) ?? { name: playerName, wins: 0, games: 0 };
-            opponent.games++;
-            scores.set(playerName, opponent);
+            const score = scores.get(playerName) ?? { name: playerName, wins: 0, games: 0 };
+            score.games++;
+            if (playerName === match.winner) score.wins++;
+            scores.set(playerName, score);
           }
         }
         return json(res, 200, {
