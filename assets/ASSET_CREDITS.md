@@ -1,0 +1,4 @@
+# Recursos visuais e áudio
+
+- **Taco:** `assets/cue.svg` é um sprite vetorial desenhado para este projeto, inspirado na forma geral de um taco de sinuca. A referência é o [Bar Games Graphics Pack — Chequered Ink](https://chequered.ink/bar-games-graphics-pack/), que inclui um sprite de taco. A Chequered Ink anunciou que todos os seus assets gratuitos passaram a ser distribuídos sob Creative Commons CC0 / domínio público em 21 de novembro de 2026: [anúncio oficial da licença CC0](https://chequered.ink/all-free-game-assets-now-cc0/). O projeto não redistribui nem incorpora o PNG original do pacote; contém apenas o SVG autoral.
+- **Rádio rock:** trilha instrumental procedural original, sintetizada pelo Web Audio API em `src/services/RockRadio.js`. Não contém gravações comerciais nem samples de músicas protegidas.

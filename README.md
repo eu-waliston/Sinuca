@@ -1,6 +1,6 @@
 # SINUCA | Table Club 🎱
 
-Experiência de sinuca em navegador com Canvas 2D, mesa premium, simulação física modular e partidas online com servidor autoritativo.
+Experiência de sinuca em navegador com Canvas 2D, simulação física modular, partidas online e ambientação de rock bar. O salão The Riff Room combina mesa em veludo rubi, madeira escura, luzes neon e rádio rock instrumental.
 
 ## Executar localmente
 
@@ -31,6 +31,7 @@ A persistência do histórico de partidas usa o volume `sinuca_data`, montado em
 - Salas online privadas para dois jogadores, com código e link de convite.
 - Turnos, tacadas e simulação física controlados pelo servidor.
 - Mira, força, spin, trajetória prevista, feedback sonoro e partículas de impacto.
+- Rádio rock instrumental procedural, ativado pelo jogador e sintetizado localmente com Web Audio API.
 - Histórico visual de bolas encaçapadas, estatísticas e últimas partidas no navegador.
 - Histórico de partidas online e placar mantidos pelo servidor.
 
@@ -58,6 +59,14 @@ Para jogar pela internet, publique o contêiner em um host que execute Node.js e
 - Servidor online autoritativo: os clientes não enviam a posição das bolas nem decidem o resultado da partida.
 - Renderização Canvas com efeitos opcionais e suporte a movimento reduzido.
 - Testes automatizados de física, regras, persistência local e rotas do servidor.
+
+## Direção visual e áudio
+
+- Tema The Riff Room: paleta carvão, bordô, madeira escura, cobre e neon vermelho.
+- A mesa usa feltro rubi e acabamento escuro; o cenário externo usa textura de piso de madeira.
+- O taco usa o sprite vetorial local `assets/cue.svg`, criado com referência visual a um pacote CC0 de sinuca.
+- A rádio rock é uma composição instrumental procedural original em `src/services/RockRadio.js`; a reprodução só começa após interação do jogador, respeitando as restrições de autoplay do navegador.
+- Referências e licenças: `assets/ASSET_CREDITS.md`.
 
 ## Estrutura
 
