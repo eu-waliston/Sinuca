@@ -105,3 +105,55 @@ test("9-ball wins when the nine is legally pocketed on a combination", () => {
   assert.equal(result.foul, false);
   assert.match(result.message, /vitória/i);
 });
+
+
+test("9-ball ends with the shooter as winner after a legal nine-ball clearance", () => {
+  const balls = rack([]);
+  const result = evaluate("9ball", balls, {
+    potted: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    firstContact: 1,
+    railContact: false
+  });
+  assert.equal(result.over, true);
+  assert.equal(result.winner, "shooter");
+  assert.match(result.message, /vitória/i);
+});
+
+test("9-ball ends and awards the opponent when the final clearance is a foul", () => {
+  const balls = rack([]);
+  const result = evaluate("9ball", balls, {
+    potted: [1, 2, 3, 4, 5, 6, 7, 8, 9, 0],
+    firstContact: 2,
+    railContact: false
+  });
+  assert.equal(result.over, true);
+  assert.equal(result.foul, true);
+  assert.equal(result.winner, "opponent");
+  assert.match(result.message, /vitória do adversário/i);
+});
+
+test("8-ball ends when no object balls remain and returns a winner", () => {
+  const balls = rack([]);
+  const result = evaluate("8ball", balls, {
+    group: "solids",
+    potted: [1, 2, 3, 4, 5, 6, 7, 8],
+    firstContact: 1,
+    railContact: false
+  });
+  assert.equal(result.over, true);
+  assert.equal(result.winner, "opponent");
+  assert.match(result.message, /fim de jogo/i);
+});
+
+test("8-ball returns the shooter as winner after a legal black-ball finish", () => {
+  const balls = rack([9, 10, 11, 12, 13, 14, 15]);
+  const result = evaluate("8ball", balls, {
+    group: "solids",
+    potted: [8],
+    firstContact: 8,
+    railContact: false
+  });
+  assert.equal(result.over, true);
+  assert.equal(result.foul, false);
+  assert.equal(result.winner, "shooter");
+});
