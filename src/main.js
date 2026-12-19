@@ -7,7 +7,8 @@ import { evaluate } from "./modes/rules.js";
 import { ShotPlanner } from "./ai/ShotPlanner.js";
 import { StatsStore } from "./services/StatsStore.js";
 import { OnlineClient } from "./services/OnlineClient.js";
-const $ = id => document.getElementById(id), canvas = $("game"), renderer = new Renderer(canvas), physics = new PhysicsEngine(), stats = new StatsStore();
+import { RockRadio } from "./services/RockRadio.js";
+const $ = id => document.getElementById(id), canvas = $("game"), renderer = new Renderer(canvas), physics = new PhysicsEngine(), stats = new StatsStore(), rockRadio = new RockRadio();
 let balls = [], mode = "practice", opponent = "none", tournamentState = null, onlineSession = null, onlineSnapshot = null, onlineRecorded = false, onlineLastCollisionAt = 0, angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
 const audio = (() => { let ctx = null, lastSound = 0; return type => { if (!sound) return; try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); const now = performance.now(); if (type === "ball" && now - lastSound < 28) return; lastSound = now; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = type === "pocket" ? 145 : type === "wall" ? 110 : type === "cue" ? 260 : 520; g.gain.value = type === "cue" ? .055 : .025; o.start(); o.stop(ctx.currentTime + .055); } catch { } } })();
 function stopped() { return physics.allStopped(balls) }
@@ -355,8 +356,28 @@ if (invitedRoom) {
     $("roomCode").value = invitedRoom.toUpperCase().slice(0, 8);
     $("onlineControls").classList.remove("hidden");
 }
+function syncMusicButton(playing) {
+    const button = $("musicToggle");
+    button.classList.toggle("is-playing", playing);
+    button.setAttribute("aria-pressed", String(playing));
+    button.setAttribute("aria-label", playing ? "Desligar rádio rock" : "Ligar rádio rock");
+    $("musicLabel").textContent = playing ? "ROCK RADIO · ON AIR" : "ROCK RADIO · OFF";
+}
+let musicPreference = true;
+async function startRockRadio() {
+    if (!musicPreference || rockRadio.isPlaying) return;
+    const playing = await rockRadio.start();
+    syncMusicButton(playing);
+}
+$("musicToggle").onclick = async () => {
+    musicPreference = !rockRadio.isPlaying;
+    const playing = await rockRadio.toggle();
+    musicPreference = playing;
+    syncMusicButton(playing);
+};
+window.addEventListener("pagehide", () => rockRadio.stop(), { once: true });
 $("resultHome").onclick = showHome; $("resultRematch").onclick = () => { void start(); };
-$("playBtn").onclick = start; $("homeBrand").onclick = showHome; $("homeBtn").onclick = showHome; $("resetBtn").onclick = start; $("pauseBtn").onclick = () => { paused = !paused; $("pauseOverlay").classList.toggle("hidden", !paused); }; $("resumeBtn").onclick = () => { paused = false; $("pauseOverlay").classList.add("hidden"); last = performance.now(); };
+$("playBtn").onclick = () => { void startRockRadio(); void start(); }; $("homeBrand").onclick = showHome; $("homeBtn").onclick = showHome; $("resetBtn").onclick = start; $("pauseBtn").onclick = () => { paused = !paused; $("pauseOverlay").classList.toggle("hidden", !paused); }; $("resumeBtn").onclick = () => { paused = false; $("pauseOverlay").classList.add("hidden"); last = performance.now(); };
 $("sound").onchange = e => sound = e.target.checked; $("soundToggle").onclick = () => { $("sound").checked = !$("sound").checked; sound = $("sound").checked; }; $("aimAssist").onchange = e => aimAssist = e.target.checked; $("reducedMotion").onchange = e => document.documentElement.classList.toggle("reduced", e.target.checked); $("clearStats").onclick = () => { stats.clear(); renderStats(); }; $("homeMode").onchange = () => { $("homeMode").setAttribute("aria-label", "Modalidade: " + $("homeMode").selectedOptions[0].textContent); }; $("homeOpponent").onchange = () => {
     $("homeOpponent").setAttribute("aria-label", "Adversário: " + $("homeOpponent").selectedOptions[0].textContent);
     $("onlineControls").classList.toggle("hidden", $("homeOpponent").value !== "online");
