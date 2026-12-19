@@ -2,8 +2,16 @@ const KEY = "sinuca.tableclub.stats.v2";
 const EMPTY = Object.freeze({ games: 0, wins: 0, best: null, totalShots: 0, history: [] });
 
 export class StatsStore {
-  constructor(storage = globalThis.localStorage) {
-    this.storage = storage ?? null;
+  constructor(storage) {
+    if (storage !== undefined) {
+      this.storage = storage;
+      return;
+    }
+    try {
+      this.storage = globalThis.localStorage ?? null;
+    } catch {
+      this.storage = null;
+    }
   }
 
   read() {
