@@ -100,7 +100,7 @@ export function evaluate(mode, balls, shot = {}) {
   if (blackPotted) {
     message = won
       ? "Vitória! Bola preta encaçapada legalmente."
-      : "Fim de jogo: Derrota! A bola preta foi encaçapada antes da hora ou em falta.";
+      : "Fim de jogo: derrota! A bola preta foi encaçapada antes da hora ou em falta.";
   }
 
   return { message, group, turn: "player", over, foul, keepTurn };
