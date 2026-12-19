@@ -41,3 +41,26 @@ test("simulation ignores invalid time steps", () => {
   assert.equal(ball.x, 200);
   assert.equal(ball.vx, 100);
 });
+
+
+test("adaptive substeps prevent fast balls from crossing through an object ball", () => {
+  const engine = new PhysicsEngine();
+  const cue = new Ball(0, 100, 200);
+  const target = new Ball(1, 140, 200);
+  cue.vx = 1750;
+  engine.step([cue, target], 0.025);
+  assert.ok(target.vx > 0, "the target ball must receive the collision impulse");
+  assert.ok(Math.hypot(target.x - cue.x, target.y - cue.y) >= cue.r + target.r - 0.1);
+});
+
+test("rail collisions are exposed to the rules layer", () => {
+  const engine = new PhysicsEngine();
+  const ball = new Ball(1, 14, 200);
+  ball.vx = -500;
+  let contact = null;
+  engine.step([ball], 1 / 120, () => {}, () => {}, (_ball, axis, impact) => {
+    contact = { axis, impact };
+  });
+  assert.equal(contact?.axis, "x");
+  assert.ok(contact.impact > 0);
+});
