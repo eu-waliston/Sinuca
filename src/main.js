@@ -16,6 +16,8 @@ function handleOnlineState(state) {
     mode = state.mode;
     balls = state.balls.map(data => Object.assign(new Ball(data.number, data.x, data.y), data));
     shots = state.shots;
+    pottedHistory = (state.pottedHistory ?? []).map(item => ({ ...item, number: item.number }));
+    renderPocketed();
     group = state.group ?? null;
     groupOwner = state.groupOwner ?? null;
     shotActive = Boolean(state.shotActive);
@@ -47,7 +49,7 @@ function handleOnlineState(state) {
 const onlineClient = new OnlineClient({
     onState: handleOnlineState,
     onStatus: message => {
-        if ($("onlineStatus") && !onlineSnapshot) $("onlineStatus").textContent = message;
+        if ($("onlineStatus") && (!onlineSnapshot || message.includes("instável"))) $("onlineStatus").textContent = message;
     }
 });
 function isAiOpponent() { return opponent.startsWith("ai-") || opponent === "tournament"; }
@@ -160,6 +162,7 @@ async function shoot() {
         $("powerFill").style.width = "0%";
         try {
             await onlineClient.shoot({ angle, power: submittedPower, spinX: spin.x, spinY: spin.y });
+            stats.saveShot();
             audio("cue");
         } catch (error) {
             $("gameMessage").textContent = error.message || "A tacada não foi aceita.";
