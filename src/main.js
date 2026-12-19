@@ -11,6 +11,39 @@ const $ = id => document.getElementById(id), canvas = $("game"), renderer = new 
 let balls = [], mode = "practice", opponent = "none", tournamentState = null, onlineSession = null, onlineSnapshot = null, onlineRecorded = false, angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
 const audio = (() => { let ctx = null, lastSound = 0; return type => { if (!sound) return; try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); const now = performance.now(); if (type === "ball" && now - lastSound < 28) return; lastSound = now; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = type === "pocket" ? 145 : type === "wall" ? 110 : type === "cue" ? 260 : 520; g.gain.value = type === "cue" ? .055 : .025; o.start(); o.stop(ctx.currentTime + .055); } catch { } } })();
 function stopped() { return physics.allStopped(balls) }
+async function renderLeaderboard() {
+    const host = $("leaderboardList");
+    if (!host) return;
+    host.replaceChildren();
+    try {
+        const data = await onlineClient.fetchLeaderboard();
+        if (!data.entries?.length) {
+            const empty = document.createElement("li");
+            empty.className = "history-empty";
+            empty.textContent = "O placar ainda não tem partidas concluídas.";
+            host.append(empty);
+            return;
+        }
+        data.entries.slice(0, 10).forEach((entry, index) => {
+            const item = document.createElement("li");
+            const identity = document.createElement("span");
+            const name = document.createElement("strong");
+            name.textContent = `${index + 1}. ${entry.name}`;
+            const played = document.createElement("small");
+            played.textContent = `${entry.games} partidas`;
+            identity.append(name, played);
+            const wins = document.createElement("span");
+            wins.textContent = `${entry.wins} vitórias`;
+            item.append(identity, wins);
+            host.append(item);
+        });
+    } catch (error) {
+        const item = document.createElement("li");
+        item.className = "history-empty";
+        item.textContent = error.message || "Placar indisponível.";
+        host.append(item);
+    }
+}
 function handleOnlineState(state) {
     onlineSnapshot = state;
     mode = state.mode;
@@ -130,6 +163,7 @@ async function start() {
             $("onlineInviteLink").href = invite.toString();
             $("onlineInviteLink").textContent = invite.toString();
             $("onlinePanel").classList.remove("hidden");
+            void renderLeaderboard();
             onlineClient.connect(onlineSession);
         } catch (error) {
             $("onlineStatus").textContent = error.message || "Não foi possível entrar na sala.";
@@ -243,6 +277,7 @@ function update(dt) {
 }
 function frame(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; if (!paused && !$("gameScreen").classList.contains("hidden")) { acc += dt; let count = 0; while (acc >= PHYSICS.fixed && count < 20) { update(PHYSICS.fixed); acc -= PHYSICS.fixed; count++; } if (count === 20) acc = 0; } if (!$("gameScreen").classList.contains("hidden")) { renderer.effectsEnabled = !document.documentElement.classList.contains("reduced"); renderer.tickEffects(dt); renderer.draw(balls, angle, power, aimAssist, shotActive); } requestAnimationFrame(frame); }
 new InputController(canvas, { move: setAim, down: p => { if (paused || over || currentShooter !== "player" || aiWait || !stopped()) return; if (p) setAim(p); charging = true; power = 0; }, up: p => { if (p) setAim(p); shoot(); }, cancel: () => { charging = false; power = 0; }, rotate: d => { if (currentShooter === "player" && !charging && !over) angle += d; } });
+$("refreshLeaderboard").onclick = () => { void renderLeaderboard(); };
 $("copyInvite").onclick = async () => {
     const link = $("onlineInviteLink").href;
     try {
