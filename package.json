@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/main.js && node --check src/physics/PhysicsEngine.js && node --check src/render/Renderer.js && node --check src/input/InputController.js && node --check src/modes/rules.js && node --check src/ai/ShotPlanner.js && node --check src/services/StatsStore.js && node --check tests/core.test.js && node --check tests/physics.test.js && node --check tests/rules.test.js && node --check tests/stats.test.js"
+    "check": "node --check src/main.js && node --check src/physics/PhysicsEngine.js && node --check src/render/Renderer.js && node --check src/input/InputController.js && node --check src/modes/rules.js && node --check src/ai/ShotPlanner.js && node --check src/services/StatsStore.js && node --check src/services/OnlineClient.js && node --check server/index.js && node --check tests/core.test.js && node --check tests/physics.test.js && node --check tests/rules.test.js && node --check tests/stats.test.js && node --check tests/server.test.js",
+    "start": "node server/index.js"
   }
 }
