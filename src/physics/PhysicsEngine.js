@@ -4,9 +4,12 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const EPSILON = 1e-8;
 
 export class PhysicsEngine {
-  step(balls, dt, onPocket = () => {}, onCollision = () => {}) {
+  step(balls, dt, onPocket = () => {}, onCollision = () => {}, onRail = () => {}) {
     if (!Number.isFinite(dt) || dt <= 0) return;
-    const slices = Math.max(1, Math.min(8, Math.ceil(dt / (1 / 120))));
+    const maxSpeed = balls.reduce((max, ball) => ball.active ? Math.max(max, ball.speed) : max, 0);
+    const temporalSlices = Math.ceil(dt / (1 / 120));
+    const travelSlices = Math.ceil(maxSpeed * dt / Math.max(1, TABLE.ballRadius * 0.45));
+    const slices = Math.max(1, Math.min(32, temporalSlices, Math.max(1, travelSlices)));
     const slice = dt / slices;
 
     for (let frame = 0; frame < slices; frame++) {
@@ -50,11 +53,11 @@ export class PhysicsEngine {
       // Multiple solver passes reduce residual overlap and tunnelling at
       // high relative speeds while keeping the fixed-step simulation stable.
       for (let pass = 0; pass < 3; pass++) this.collideBalls(balls, pass === 0 ? onCollision : () => {});
-      this.resolveRailsAndPockets(balls, onPocket);
+      this.resolveRailsAndPockets(balls, onPocket, onRail);
     }
   }
 
-  resolveRailsAndPockets(balls, onPocket) {
+  resolveRailsAndPockets(balls, onPocket, onRail = () => {}) {
     for (const ball of balls) {
       if (!ball.active) continue;
       const pocket = POCKETS.find(p => Math.hypot(ball.x - p.x, ball.y - p.y) < p.r - ball.r * 0.12);
@@ -66,24 +69,35 @@ export class PhysicsEngine {
       }
 
       const nearPocket = (x, y) => POCKETS.some(p => Math.hypot(x - p.x, y - p.y) < p.r + 8);
+      let railAxis = null;
+      let railImpact = 0;
       if (ball.x < ball.r && !nearPocket(0, ball.y)) {
         ball.x = ball.r;
+        railImpact = Math.abs(ball.vx);
         ball.vx = Math.abs(ball.vx) * PHYSICS.wall;
         ball.spinY *= -0.72;
+        railAxis = "x";
       } else if (ball.x > TABLE.width - ball.r && !nearPocket(TABLE.width, ball.y)) {
         ball.x = TABLE.width - ball.r;
+        railImpact = Math.abs(ball.vx);
         ball.vx = -Math.abs(ball.vx) * PHYSICS.wall;
         ball.spinY *= -0.72;
+        railAxis = "x";
       }
       if (ball.y < ball.r && !nearPocket(ball.x, 0)) {
         ball.y = ball.r;
+        railImpact = Math.max(railImpact, Math.abs(ball.vy));
         ball.vy = Math.abs(ball.vy) * PHYSICS.wall;
         ball.spinY *= -0.72;
+        railAxis = railAxis ? "both" : "y";
       } else if (ball.y > TABLE.height - ball.r && !nearPocket(ball.x, TABLE.height)) {
         ball.y = TABLE.height - ball.r;
+        railImpact = Math.max(railImpact, Math.abs(ball.vy));
         ball.vy = -Math.abs(ball.vy) * PHYSICS.wall;
         ball.spinY *= -0.72;
+        railAxis = railAxis ? "both" : "y";
       }
+      if (railAxis) onRail(ball, railAxis, railImpact);
     }
   }
 
