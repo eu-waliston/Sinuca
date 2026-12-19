@@ -253,11 +253,11 @@ export class RockRadio {
     makeDistortionCurve(amount) {
         const samples = 2048;
         const curve = new Float32Array(samples);
-        const k = amount;
-        const norm = Math.PI / 180;
+        const drive = Math.max(1.5, amount / 35);
+        const normalizer = Math.tanh(drive);
         for (let i = 0; i < samples; i++) {
             const x = (i * 2) / samples - 1;
-            curve[i] = (3 + k) * x * 20 * norm / (Math.PI + k * Math.abs(x));
+            curve[i] = Math.tanh(x * drive) / normalizer;
         }
         return curve;
     }
