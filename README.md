@@ -30,7 +30,8 @@ A persistência do histórico de partidas usa o volume `sinuca_data`, montado em
 - Dois jogadores locais (hot-seat).
 - Salas online privadas para dois jogadores, com código e link de convite.
 - Turnos, tacadas e simulação física controlados pelo servidor.
-- Mira, força, spin, trajetória prevista, feedback sonoro e partículas de impacto.\n- Rádio rock instrumental procedural, ativado pelo jogador e sintetizado localmente com Web Audio API.
+- Mira, força, spin, trajetória prevista, feedback sonoro e partículas de impacto.
+- Rádio rock instrumental procedural, ativado pelo jogador e sintetizado localmente com Web Audio API.
 - Histórico visual de bolas encaçapadas, estatísticas e últimas partidas no navegador.
 - Histórico de partidas online e placar mantidos pelo servidor.
 
