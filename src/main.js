@@ -15,7 +15,39 @@ function showHome() { paused = true; $("gameScreen").classList.add("hidden"); $(
 function renderPocketed() { const host = $("pocketedBalls"); if (!host) return; host.replaceChildren(); if (!pottedHistory.length) { host.textContent = "Nenhuma bola encaçapada"; return; } for (const item of pottedHistory) { const chip = document.createElement("span"); chip.className = "pocketed-ball" + (item.number === 0 ? " cue-pocketed" : ""); chip.style.setProperty("--ball-color", item.color); chip.textContent = item.number === 0 ? "B" : String(item.number); chip.title = item.number === 0 ? "Bola branca encaçapada" : `Bola ${item.number} ${item.stripe ? "listrada" : "lisa"}`; host.append(chip); } }
 function renderGroups() { const other = group === "solids" ? "stripes" : "solids"; const label = g => g === "solids" ? "Lisas (1–7)" : g === "stripes" ? "Riscas (9–15)" : "Em aberto"; const p1 = groupOwner === 0 ? group : groupOwner === 1 ? other : null; const p2 = groupOwner === 1 ? group : groupOwner === 0 ? other : null; const name1 = opponent === "local" ? "Jogador 1" : "Você"; const name2 = opponent === "local" ? "Jogador 2" : opponent.startsWith("ai-") ? "IA" : "Adversário"; $("groupStatus").textContent = mode !== "8ball" ? "Divisão de bolas disponível no 8-Ball" : `${name1}: ${label(p1)}  •  ${name2}: ${label(p2)}`; }
 
-function renderStats(){ const s = stats.read(); $("totalGames").textContent = s.games; $("bestShots").textContent = s.best ?? "—"; $("winRate").textContent = s.games ? Math.round(s.wins / s.games * 100) + "%" : "0%"; }
+function renderStats(){
+    const s = stats.read();
+    $("totalGames").textContent = s.games;
+    $("bestShots").textContent = s.best ?? "—";
+    $("winRate").textContent = s.games ? Math.round(s.wins / s.games * 100) + "%" : "0%";
+    const host = $("historyList");
+    if (!host) return;
+    host.replaceChildren();
+    if (!s.history.length) {
+        const empty = document.createElement("li");
+        empty.className = "history-empty";
+        empty.textContent = "Nenhuma partida registrada.";
+        host.append(empty);
+        return;
+    }
+    const modeName = value => value === "8ball" ? "8-Ball" : value === "9ball" ? "9-Ball" : "Treino";
+    const opponentName = value => value === "local" ? "2 jogadores" : value === "ai-easy" ? "IA iniciante" : value === "ai-hard" ? "IA avançada" : value === "ai-medium" ? "IA intermediária" : "Solo";
+    for (const item of s.history) {
+        const li = document.createElement("li");
+        const details = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = `${modeName(item.mode)} · ${opponentName(item.opponent)}`;
+        const date = document.createElement("small");
+        const parsedDate = new Date(item.date);
+        date.textContent = Number.isNaN(parsedDate.getTime()) ? "Data indisponível" : parsedDate.toLocaleDateString("pt-BR");
+        details.append(title, date);
+        const outcome = document.createElement("span");
+        outcome.className = "history-outcome" + (item.outcome === "win" ? "" : " loss");
+        outcome.textContent = `${item.outcome === "win" ? "Vitória" : "Derrota"} · ${item.shots} tacadas`;
+        li.append(details, outcome);
+        host.append(li);
+    }
+}
 function start() {
     mode = $("homeMode").value; opponent = $("homeOpponent").value; balls = rack(mode); shots = 0; power = 0; charging = false; spin = { x: 0, y: 0 }; firstContact = null; railContact = false; potted = []; pottedHistory = []; group = null; groupOwner = null; turn = 0; over = false; paused = false; shotActive = false; aiTimer = 0; aiWait = 0; currentShooter = "player"; acc = 0;
     $("modeTitle").textContent = mode === "practice" ? "Treino livre" : mode === "8ball" ? "8-Ball" : "9-Ball"; $("gameMessage").textContent = "Mesa aberta"; $("sessionShots").textContent = "0"; $("playerName").textContent = opponent === "local" ? "Jogador 1" : "Você"; $("ballsLeft").textContent = balls.filter(b => b.active && !b.cue).length; $("powerFill").style.width = "0%"; $("pauseOverlay").classList.add("hidden"); showGame(); renderStats(); renderPocketed(); renderGroups();
@@ -43,11 +75,12 @@ function endShot() {
 
     if (result.over) {
         over = true;
-        stats.finish(result.message.startsWith("Vitória"), shots);
+        const shooterWon = result.message.startsWith("Vitória");
+        const playerWon = opponent.startsWith("ai-") ? shooterWon && shooter === "player" : shooterWon;
+        stats.finish(playerWon, shots, { mode, opponent });
         renderStats();
-        if (mode === "8ball" && potted.includes(8)) {
-            setTimeout(() => start(), 1800);
-        }
+        charging = false;
+        power = 0;
     } else if (opponent === "local" && mode !== "practice") {
         if (!result.keepTurn) turn = 1 - turn;
         $("playerName").textContent = turn ? "Jogador 2" : "Jogador 1";
@@ -80,10 +113,10 @@ function update(dt) {
     if (shotActive && !charging && stopped()) endShot();
     if (aiWait && performance.now() >= aiWait && !shotActive && !over && !paused && stopped()) { aiWait = 0; const plan = new ShotPlanner(opponent).choose(balls, { mode, group: currentShooter === "ai" && group ? (group === "solids" ? "stripes" : "solids") : group }); if (plan) { const cue = balls.find(b => b.cue && b.active); if (cue) { currentShooter = "ai"; angle = plan.angle; power = plan.power; charging = true; shoot(); } else { currentShooter = "player"; } } else currentShooter = "player"; }
 }
-function frame(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; if (!paused && !$("gameScreen").classList.contains("hidden")) { acc += dt; let count = 0; while (acc >= PHYSICS.fixed && count < 20) { update(PHYSICS.fixed); acc -= PHYSICS.fixed; count++; } if (count === 20) acc = 0; } if (!$("gameScreen").classList.contains("hidden")) renderer.draw(balls, angle, power, aimAssist); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; if (!paused && !$("gameScreen").classList.contains("hidden")) { acc += dt; let count = 0; while (acc >= PHYSICS.fixed && count < 20) { update(PHYSICS.fixed); acc -= PHYSICS.fixed; count++; } if (count === 20) acc = 0; } if (!$("gameScreen").classList.contains("hidden")) renderer.draw(balls, angle, power, aimAssist, shotActive); requestAnimationFrame(frame); }
 new InputController(canvas, { move: setAim, down: p => { if (paused || over || currentShooter !== "player" || aiWait || !stopped()) return; if (p) setAim(p); charging = true; power = 0; }, up: p => { if (p) setAim(p); shoot(); }, cancel: () => { charging = false; power = 0; }, rotate: d => { if (currentShooter === "player" && !charging && !over) angle += d; } });
 $("playBtn").onclick = start; $("homeBrand").onclick = showHome; $("homeBtn").onclick = showHome; $("resetBtn").onclick = start; $("pauseBtn").onclick = () => { paused = !paused; $("pauseOverlay").classList.toggle("hidden", !paused); }; $("resumeBtn").onclick = () => { paused = false; $("pauseOverlay").classList.add("hidden"); last = performance.now(); };
-$("sound").onchange = e => sound = e.target.checked; $("soundToggle").onclick = () => { $("sound").checked = !$("sound").checked; sound = $("sound").checked; }; $("aimAssist").onchange = e => aimAssist = e.target.checked; $("reducedMotion").onchange = e => document.documentElement.classList.toggle("reduced", e.target.checked); $("clearStats").onclick = () => { stats.clear(); renderStats(); }; $("homeMode").onchange = () => { $("homeModeLabel").textContent = $("homeMode").selectedOptions[0].textContent; }; $("homeOpponent").onchange = () => { $("homeOpponentLabel").textContent = $("homeOpponent").selectedOptions[0].textContent; };
+$("sound").onchange = e => sound = e.target.checked; $("soundToggle").onclick = () => { $("sound").checked = !$("sound").checked; sound = $("sound").checked; }; $("aimAssist").onchange = e => aimAssist = e.target.checked; $("reducedMotion").onchange = e => document.documentElement.classList.toggle("reduced", e.target.checked); $("clearStats").onclick = () => { stats.clear(); renderStats(); }; $("homeMode").onchange = () => { $("homeMode").setAttribute("aria-label", "Modalidade: " + $("homeMode").selectedOptions[0].textContent); }; $("homeOpponent").onchange = () => { $("homeOpponent").setAttribute("aria-label", "Adversário: " + $("homeOpponent").selectedOptions[0].textContent); };
 const spinCanvas = $("spin"), sc = spinCanvas.getContext("2d"); let spinDrag = false; function drawSpin() { sc.clearRect(0, 0, 150, 150); sc.beginPath(); sc.arc(75, 75, 62, 0, Math.PI * 2); sc.fillStyle = "#f3eee0"; sc.fill(); sc.strokeStyle = "#bba16d"; sc.lineWidth = 2; sc.stroke(); sc.beginPath(); sc.arc(75, 75, 38, 0, Math.PI * 2); sc.strokeStyle = "#c8c1b0"; sc.stroke(); sc.beginPath(); sc.moveTo(75, 15); sc.lineTo(75, 135); sc.moveTo(15, 75); sc.lineTo(135, 75); sc.stroke(); sc.beginPath(); sc.arc(75 + spin.y * 48, 75 - spin.x * 48, 8, 0, Math.PI * 2); sc.fillStyle = "#b48b43"; sc.fill(); }
 function spinPoint(e) { const r = spinCanvas.getBoundingClientRect(), x = (e.clientX - r.left) * 150 / r.width - 75, y = (e.clientY - r.top) * 150 / r.height - 75, d = Math.hypot(x, y), k = Math.min(1, d / 48) / (d || 1); spin.x = -y * k; spin.y = x * k; drawSpin(); $("spinValue").textContent = Math.hypot(spin.x, spin.y) < .08 ? "NEUTRO" : spin.x > .35 ? "TOP SPIN" : spin.x < -.35 ? "BACK SPIN" : spin.y > 0 ? "SIDE RIGHT" : "SIDE LEFT"; }
 spinCanvas.onpointerdown = e => { spinDrag = true; spinCanvas.setPointerCapture(e.pointerId); spinPoint(e); }; spinCanvas.onpointermove = e => { if (spinDrag) spinPoint(e); }; spinCanvas.onpointerup = () => spinDrag = false; drawSpin(); renderStats(); requestAnimationFrame(frame);
