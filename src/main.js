@@ -7,13 +7,24 @@ import { evaluate } from "./modes/rules.js";
 import { ShotPlanner } from "./ai/ShotPlanner.js";
 import { StatsStore } from "./services/StatsStore.js";
 const $ = id => document.getElementById(id), canvas = $("game"), renderer = new Renderer(canvas), physics = new PhysicsEngine(), stats = new StatsStore();
-let balls = [], mode = "practice", opponent = "none", angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
+let balls = [], mode = "practice", opponent = "none", tournamentState = null, angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
 const audio = (() => { let ctx = null, lastSound = 0; return type => { if (!sound) return; try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); const now = performance.now(); if (type === "ball" && now - lastSound < 28) return; lastSound = now; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = type === "pocket" ? 145 : type === "wall" ? 110 : type === "cue" ? 260 : 520; g.gain.value = type === "cue" ? .055 : .025; o.start(); o.stop(ctx.currentTime + .055); } catch { } } })();
 function stopped() { return physics.allStopped(balls) }
+function isAiOpponent() { return opponent.startsWith("ai-") || opponent === "tournament"; }
+function renderTournamentStatus() {
+    const panel = $("tournamentPanel");
+    if (!tournamentState || opponent !== "tournament") { panel.classList.add("hidden"); return; }
+    panel.classList.remove("hidden");
+    const status = tournamentState.wins >= 2 ? "Campeão do torneio!" :
+        tournamentState.losses >= 2 ? "Torneio encerrado · IA campeã" :
+        `Rodada ${tournamentState.matches + 1}/3 · Você ${tournamentState.wins} × ${tournamentState.losses} IA`;
+    $("tournamentStatus").textContent = status;
+    $("resetBtn").textContent = tournamentState.finished ? "↻ Novo torneio" : tournamentState.matches ? "↻ Próxima rodada" : "↻ Nova partida";
+}
 function showGame() { $("homeScreen").classList.add("hidden"); $("gameScreen").classList.remove("hidden"); $("gameScreen").setAttribute("aria-hidden", "false"); }
 function showHome() { paused = true; $("gameScreen").classList.add("hidden"); $("homeScreen").classList.remove("hidden"); }
 function renderPocketed() { const host = $("pocketedBalls"); if (!host) return; host.replaceChildren(); if (!pottedHistory.length) { host.textContent = "Nenhuma bola encaçapada"; return; } for (const item of pottedHistory) { const chip = document.createElement("span"); chip.className = "pocketed-ball" + (item.number === 0 ? " cue-pocketed" : ""); chip.style.setProperty("--ball-color", item.color); chip.textContent = item.number === 0 ? "B" : String(item.number); chip.title = item.number === 0 ? "Bola branca encaçapada" : `Bola ${item.number} ${item.stripe ? "listrada" : "lisa"}`; host.append(chip); } }
-function renderGroups() { const other = group === "solids" ? "stripes" : "solids"; const label = g => g === "solids" ? "Lisas (1–7)" : g === "stripes" ? "Riscas (9–15)" : "Em aberto"; const p1 = groupOwner === 0 ? group : groupOwner === 1 ? other : null; const p2 = groupOwner === 1 ? group : groupOwner === 0 ? other : null; const name1 = opponent === "local" ? "Jogador 1" : "Você"; const name2 = opponent === "local" ? "Jogador 2" : opponent.startsWith("ai-") ? "IA" : "Adversário"; $("groupStatus").textContent = mode !== "8ball" ? "Divisão de bolas disponível no 8-Ball" : `${name1}: ${label(p1)}  •  ${name2}: ${label(p2)}`; }
+function renderGroups() { const other = group === "solids" ? "stripes" : "solids"; const label = g => g === "solids" ? "Lisas (1–7)" : g === "stripes" ? "Riscas (9–15)" : "Em aberto"; const p1 = groupOwner === 0 ? group : groupOwner === 1 ? other : null; const p2 = groupOwner === 1 ? group : groupOwner === 0 ? other : null; const name1 = opponent === "local" ? "Jogador 1" : "Você"; const name2 = opponent === "local" ? "Jogador 2" : isAiOpponent() ? "IA" : "Adversário"; $("groupStatus").textContent = mode !== "8ball" ? "Divisão de bolas disponível no 8-Ball" : `${name1}: ${label(p1)}  •  ${name2}: ${label(p2)}`; }
 
 function renderStats(){
     const s = stats.read();
@@ -49,8 +60,17 @@ function renderStats(){
     }
 }
 function start() {
-    mode = $("homeMode").value; opponent = $("homeOpponent").value; balls = rack(mode); shots = 0; power = 0; charging = false; spin = { x: 0, y: 0 }; firstContact = null; railContact = false; potted = []; pottedHistory = []; group = null; groupOwner = null; turn = 0; over = false; paused = false; shotActive = false; aiTimer = 0; aiWait = 0; currentShooter = "player"; acc = 0;
-    $("modeTitle").textContent = mode === "practice" ? "Treino livre" : mode === "8ball" ? "8-Ball" : "9-Ball"; $("gameMessage").textContent = "Mesa aberta"; $("sessionShots").textContent = "0"; $("playerName").textContent = opponent === "local" ? "Jogador 1" : "Você"; $("ballsLeft").textContent = balls.filter(b => b.active && !b.cue).length; $("powerFill").style.width = "0%"; $("pauseOverlay").classList.add("hidden"); showGame(); renderStats(); renderPocketed(); renderGroups();
+    mode = $("homeMode").value;
+    opponent = $("homeOpponent").value;
+    if (opponent === "tournament") {
+        if (!tournamentState || tournamentState.finished) tournamentState = { matches: 0, wins: 0, losses: 0, finished: false };
+        if (mode === "practice") { mode = "8ball"; $("homeMode").value = "8ball"; }
+    } else {
+        tournamentState = null;
+        $("resetBtn").textContent = "↻ Nova partida";
+    }
+    balls = rack(mode); shots = 0; power = 0; charging = false; spin = { x: 0, y: 0 }; firstContact = null; railContact = false; potted = []; pottedHistory = []; group = null; groupOwner = null; turn = 0; over = false; paused = false; shotActive = false; aiTimer = 0; aiWait = 0; currentShooter = "player"; acc = 0;
+    $("modeTitle").textContent = mode === "practice" ? "Treino livre" : mode === "8ball" ? "8-Ball" : "9-Ball"; $("gameMessage").textContent = "Mesa aberta"; $("sessionShots").textContent = "0"; $("playerName").textContent = opponent === "local" ? "Jogador 1" : "Você"; $("ballsLeft").textContent = balls.filter(b => b.active && !b.cue).length; $("powerFill").style.width = "0%"; $("pauseOverlay").classList.add("hidden"); showGame(); renderStats(); renderPocketed(); renderGroups(); renderTournamentStatus();
 }
 function setAim(p) { const cue = balls.find(b => b.cue && b.active); if (!cue || !p || charging || !stopped() || over || currentShooter !== "player" || aiTimer) return; angle = Math.atan2(p.y - cue.y, p.x - cue.x); }
 function shoot() { if (over || paused || !stopped() || !charging) return; const cue = balls.find(b => b.cue && b.active); if (!cue) { charging = false; return; } charging = false; shotActive = true; const speed = PHYSICS.minSpeed + power * (PHYSICS.maxSpeed - PHYSICS.minSpeed); cue.vx = Math.cos(angle) * speed; cue.vy = Math.sin(angle) * speed; cue.spinX = spin.x; cue.spinY = spin.y; shots++; stats.saveShot(); $("sessionShots").textContent = shots; power = 0; firstContact = null; railContact = false; potted = []; audio("cue"); }
@@ -76,15 +96,25 @@ function endShot() {
     if (result.over) {
         over = true;
         const shooterWon = result.message.startsWith("Vitória");
-        const playerWon = opponent.startsWith("ai-") ? shooterWon && shooter === "player" : shooterWon;
+        const playerWon = isAiOpponent() ? shooterWon && shooter === "player" : shooterWon;
         stats.finish(playerWon, shots, { mode, opponent });
         renderStats();
+        if (opponent === "tournament" && tournamentState) {
+            tournamentState.matches++;
+            if (playerWon) tournamentState.wins++;
+            else tournamentState.losses++;
+            tournamentState.finished = tournamentState.wins >= 2 || tournamentState.losses >= 2;
+            $("gameMessage").textContent = tournamentState.finished
+                ? (tournamentState.wins >= 2 ? "Torneio concluído: você é o campeão!" : "Torneio concluído: a IA venceu a série.")
+                : `${playerWon ? "Rodada vencida!" : "Rodada perdida."} Placar: ${tournamentState.wins} × ${tournamentState.losses}. Inicie a próxima rodada.`;
+            renderTournamentStatus();
+        }
         charging = false;
         power = 0;
     } else if (opponent === "local" && mode !== "practice") {
         if (!result.keepTurn) turn = 1 - turn;
         $("playerName").textContent = turn ? "Jogador 2" : "Jogador 1";
-    } else if (opponent.startsWith("ai-") && mode !== "practice") {
+    } else if (isAiOpponent() && mode !== "practice") {
         if (shooter === "ai") {
             currentShooter = result.keepTurn ? "ai" : "player";
         } else {
@@ -111,7 +141,7 @@ function update(dt) {
         (b) => { if (firstContact !== null) railContact = true; renderer.emit(b.x,b.y,"#d8b875",3,.5); audio("wall"); }
     );
     if (shotActive && !charging && stopped()) endShot();
-    if (aiWait && performance.now() >= aiWait && !shotActive && !over && !paused && stopped()) { aiWait = 0; const plan = new ShotPlanner(opponent).choose(balls, { mode, group: currentShooter === "ai" && group ? (group === "solids" ? "stripes" : "solids") : group }); if (plan) { const cue = balls.find(b => b.cue && b.active); if (cue) { currentShooter = "ai"; angle = plan.angle; power = plan.power; charging = true; shoot(); } else { currentShooter = "player"; } } else currentShooter = "player"; }
+    if (aiWait && performance.now() >= aiWait && !shotActive && !over && !paused && stopped()) { aiWait = 0; const plan = new ShotPlanner(opponent === "tournament" ? "ai-hard" : opponent).choose(balls, { mode, group: currentShooter === "ai" && group ? (group === "solids" ? "stripes" : "solids") : group }); if (plan) { const cue = balls.find(b => b.cue && b.active); if (cue) { currentShooter = "ai"; angle = plan.angle; power = plan.power; charging = true; shoot(); } else { currentShooter = "player"; } } else currentShooter = "player"; }
 }
 function frame(now) { const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; if (!paused && !$("gameScreen").classList.contains("hidden")) { acc += dt; let count = 0; while (acc >= PHYSICS.fixed && count < 20) { update(PHYSICS.fixed); acc -= PHYSICS.fixed; count++; } if (count === 20) acc = 0; } if (!$("gameScreen").classList.contains("hidden")) { renderer.effectsEnabled = !document.documentElement.classList.contains("reduced"); renderer.tickEffects(dt); renderer.draw(balls, angle, power, aimAssist, shotActive); } requestAnimationFrame(frame); }
 new InputController(canvas, { move: setAim, down: p => { if (paused || over || currentShooter !== "player" || aiWait || !stopped()) return; if (p) setAim(p); charging = true; power = 0; }, up: p => { if (p) setAim(p); shoot(); }, cancel: () => { charging = false; power = 0; }, rotate: d => { if (currentShooter === "player" && !charging && !over) angle += d; } });
