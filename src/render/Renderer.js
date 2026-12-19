@@ -65,7 +65,7 @@ export class Renderer{
    c.rotate(.38);
    c.shadowColor="#000c";
    c.shadowBlur=8;
-   c.drawImage(this.cueSprite,0,h*.18,w,h*.74,-345,-160,345,240);
+   c.drawImage(this.cueSprite,0,h*.18,w,h*.74,-345,-53,345,240);
   }else{
    c.shadowColor="#000c";
    c.shadowBlur=9;
