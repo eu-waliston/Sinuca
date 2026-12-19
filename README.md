@@ -64,7 +64,7 @@ Para jogar pela internet, publique o contêiner em um host que execute Node.js e
 
 - Tema The Riff Room: paleta carvão, bordô, madeira escura, cobre e neon vermelho.
 - A mesa usa feltro rubi e acabamento escuro; o cenário externo usa textura de piso de madeira.
-- O taco tenta carregar a referência visual pública do Rawpixel e usa um desenho vetorial local como fallback offline.
+- O taco usa o sprite vetorial local `assets/cue.svg`, criado com referência visual a um pacote CC0 de sinuca.
 - A rádio rock é uma composição instrumental procedural original em `src/services/RockRadio.js`; a reprodução só começa após interação do jogador, respeitando as restrições de autoplay do navegador.
 - Referências e licenças: `assets/ASSET_CREDITS.md`.
 
