@@ -136,7 +136,7 @@ test("8-ball ends when no object balls remain and returns a winner", () => {
   const balls = rack([]);
   const result = evaluate("8ball", balls, {
     group: "solids",
-    potted: [1, 2, 3, 4, 5, 6, 7, 8],
+    potted: [8, 1, 2, 3, 4, 5, 6, 7],
     firstContact: 1,
     railContact: false
   });
