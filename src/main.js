@@ -7,7 +7,7 @@ import { evaluate } from "./modes/rules.js";
 import { ShotPlanner } from "./ai/ShotPlanner.js";
 import { StatsStore } from "./services/StatsStore.js";
 const $ = id => document.getElementById(id), canvas = $("game"), renderer = new Renderer(canvas), physics = new PhysicsEngine(), stats = new StatsStore();
-let balls = [], mode = "practice", opponent = "none", angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
+let balls = [], mode = "practice", opponent = "none", angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
 const audio = (() => { let ctx = null, lastSound = 0; return type => { if (!sound) return; try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); const now = performance.now(); if (type === "ball" && now - lastSound < 28) return; lastSound = now; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = type === "pocket" ? 145 : type === "wall" ? 110 : type === "cue" ? 260 : 520; g.gain.value = type === "cue" ? .055 : .025; o.start(); o.stop(ctx.currentTime + .055); } catch { } } })();
 function stopped() { return physics.allStopped(balls) }
 function showGame() { $("homeScreen").classList.add("hidden"); $("gameScreen").classList.remove("hidden"); $("gameScreen").setAttribute("aria-hidden", "false"); }
@@ -17,11 +17,11 @@ function renderGroups() { const other = group === "solids" ? "stripes" : "solids
 
 function renderStats(){ const s = stats.read(); $("totalGames").textContent = s.games; $("bestShots").textContent = s.best ?? "—"; $("winRate").textContent = s.games ? Math.round(s.wins / s.games * 100) + "%" : "0%"; }
 function start() {
-    mode = $("homeMode").value; opponent = $("homeOpponent").value; balls = rack(mode); shots = 0; power = 0; charging = false; spin = { x: 0, y: 0 }; firstContact = null; potted = []; pottedHistory = []; group = null; groupOwner = null; turn = 0; over = false; paused = false; shotActive = false; aiTimer = 0; aiWait = 0; currentShooter = "player"; acc = 0;
+    mode = $("homeMode").value; opponent = $("homeOpponent").value; balls = rack(mode); shots = 0; power = 0; charging = false; spin = { x: 0, y: 0 }; firstContact = null; railContact = false; potted = []; pottedHistory = []; group = null; groupOwner = null; turn = 0; over = false; paused = false; shotActive = false; aiTimer = 0; aiWait = 0; currentShooter = "player"; acc = 0;
     $("modeTitle").textContent = mode === "practice" ? "Treino livre" : mode === "8ball" ? "8-Ball" : "9-Ball"; $("gameMessage").textContent = "Mesa aberta"; $("sessionShots").textContent = "0"; $("playerName").textContent = opponent === "local" ? "Jogador 1" : "Você"; $("ballsLeft").textContent = balls.filter(b => b.active && !b.cue).length; $("powerFill").style.width = "0%"; $("pauseOverlay").classList.add("hidden"); showGame(); renderStats(); renderPocketed(); renderGroups();
 }
 function setAim(p) { const cue = balls.find(b => b.cue && b.active); if (!cue || !p || charging || !stopped() || over || currentShooter !== "player" || aiTimer) return; angle = Math.atan2(p.y - cue.y, p.x - cue.x); }
-function shoot() { if (over || paused || !stopped() || !charging) return; const cue = balls.find(b => b.cue && b.active); if (!cue) { charging = false; return; } charging = false; shotActive = true; const speed = PHYSICS.minSpeed + power * (PHYSICS.maxSpeed - PHYSICS.minSpeed); cue.vx = Math.cos(angle) * speed; cue.vy = Math.sin(angle) * speed; cue.spinX = spin.x; cue.spinY = spin.y; shots++; stats.saveShot(); $("sessionShots").textContent = shots; power = 0; firstContact = null; potted = []; audio("cue"); }
+function shoot() { if (over || paused || !stopped() || !charging) return; const cue = balls.find(b => b.cue && b.active); if (!cue) { charging = false; return; } charging = false; shotActive = true; const speed = PHYSICS.minSpeed + power * (PHYSICS.maxSpeed - PHYSICS.minSpeed); cue.vx = Math.cos(angle) * speed; cue.vy = Math.sin(angle) * speed; cue.spinX = spin.x; cue.spinY = spin.y; shots++; stats.saveShot(); $("sessionShots").textContent = shots; power = 0; firstContact = null; railContact = false; potted = []; audio("cue"); }
 function endShot() {
     if (!shotActive) return;
     shotActive = false;
@@ -30,7 +30,7 @@ function endShot() {
     const shooterGroup = group && groupOwner !== null && shooterIndex !== groupOwner
         ? (group === "solids" ? "stripes" : "solids")
         : group;
-    const result = evaluate(mode, balls, { potted, firstContact, group: shooterGroup });
+    const result = evaluate(mode, balls, { potted, firstContact, railContact, group: shooterGroup });
 
     if (result.group && !group) {
         group = result.group;
@@ -64,12 +64,19 @@ function endShot() {
 
     potted = [];
     firstContact = null;
+    railContact = false;
 }
 function respotCue() { const cue = balls.find(b => b.cue); if (!cue) return; cue.active = true; cue.x = 220; cue.y = 235; cue.vx = cue.vy = 0; cue.spinX = cue.spinY = 0; for (let i = 0; i < balls.length; i++) { const other = balls[i]; if (other !== cue && other.active && Math.hypot(other.x - cue.x, other.y - cue.y) < cue.r + other.r + 2) { cue.x = 190; cue.y = 235; break; } } }
 function update(dt) {
     if (charging) power = Math.min(1, power + dt / 1.05); $("powerFill").style.width = (power * 100) + "%";
     const max = balls.reduce((m, b) => Math.max(m, b.active ? b.speed : 0), 0), steps = Math.max(1, Math.min(16, Math.ceil(max * dt / 3.2)));
-    for (let i = 0; i < steps; i++)physics.step(balls, dt / steps, b => { potted.push(b.number); pottedHistory.push({ number: b.number, stripe: b.stripe, color: b.color }); renderPocketed(); audio("pocket"); if (b.cue) respotCue(); }, (a, b, impact) => { if (a.cue || b.cue) firstContact = a.cue ? b.number : a.number; audio("ball"); });
+    for (let i = 0; i < steps; i++)physics.step(
+        balls,
+        dt / steps,
+        b => { potted.push(b.number); pottedHistory.push({ number: b.number, stripe: b.stripe, color: b.color }); renderPocketed(); audio("pocket"); if (b.cue) respotCue(); },
+        (a, b, impact) => { if ((a.cue || b.cue) && firstContact === null) firstContact = a.cue ? b.number : a.number; audio("ball"); },
+        () => { if (firstContact !== null) railContact = true; audio("wall"); }
+    );
     if (shotActive && !charging && stopped()) endShot();
     if (aiWait && performance.now() >= aiWait && !shotActive && !over && !paused && stopped()) { aiWait = 0; const plan = new ShotPlanner(opponent).choose(balls, { mode, group: currentShooter === "ai" && group ? (group === "solids" ? "stripes" : "solids") : group }); if (plan) { const cue = balls.find(b => b.cue && b.active); if (cue) { currentShooter = "ai"; angle = plan.angle; power = plan.power; charging = true; shoot(); } else { currentShooter = "player"; } } else currentShooter = "player"; }
 }
