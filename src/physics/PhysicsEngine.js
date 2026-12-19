@@ -9,7 +9,7 @@ export class PhysicsEngine {
     const maxSpeed = balls.reduce((max, ball) => ball.active ? Math.max(max, ball.speed) : max, 0);
     const temporalSlices = Math.ceil(dt / (1 / 120));
     const travelSlices = Math.ceil(maxSpeed * dt / Math.max(1, TABLE.ballRadius * 0.45));
-    const slices = Math.max(1, Math.min(32, temporalSlices, Math.max(1, travelSlices)));
+    const slices = Math.max(1, Math.min(32, Math.max(temporalSlices, travelSlices)));
     const slice = dt / slices;
 
     for (let frame = 0; frame < slices; frame++) {
