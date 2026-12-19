@@ -54,7 +54,8 @@ export function evaluate(mode, balls, shot = {}) {
   let group = shot.group ?? null;
   const openTable = !group;
   const remainingOwn = selected => selected
-    ? balls.some(ball => ball.active && selected.includes(ball.number))
+    ? balls.some(ball => selected.includes(ball.number) &&
+        (ball.active || potted.includes(ball.number)))
     : true;
   const ownBeforeShot = group === "solids" ? SOLIDS : group === "stripes" ? STRIPES : [];
   const legalFirst = openTable
