@@ -277,9 +277,11 @@ function endShot() {
             ? "Empate!"
             : opponent === "local"
                 ? `Jogador ${winnerIndex + 1} venceu!`
-                : isAiOpponent() && winnerIndex === 1
-                    ? "A IA venceu!"
-                    : "Você venceu!";
+                : isAiOpponent()
+                    ? (winnerIndex === 1 ? "A IA venceu!" : "Você venceu!")
+                    : opponent === "none" && winnerIndex === 1
+                        ? "Você perdeu!"
+                        : "Você venceu!";
         let resultMessage = result.message;
         let rematchLabel = "Jogar novamente ↗";
 
