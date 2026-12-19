@@ -75,6 +75,7 @@ function snapshot(room, playerId) {
     shots: room.shots,
     message: room.message,
     winnerName: winner?.name ?? null,
+    draw: Boolean(room.draw),
     youWon: Boolean(winner && winner.id === playerId),
     updatedAt: room.updatedAt
   };
@@ -108,7 +109,7 @@ export function createGameServer(options = {}) {
     const record = {
       date: new Date().toISOString(),
       mode: room.mode,
-      winner: room.players.find(player => player.id === room.winner)?.name ?? "Jogador",
+      winner: room.draw ? "Empate" : room.players.find(player => player.id === room.winner)?.name ?? "Jogador",
       players: room.players.map(player => player.name),
       shots: room.shots
     };
@@ -166,7 +167,7 @@ export function createGameServer(options = {}) {
     const room = {
       code, mode, players: [player], balls: rack(mode), turn: 0,
       group: null, groupOwner: null, status: "waiting", shot: null,
-      shots: 0, pottedHistory: [], message: "Aguardando o segundo jogador.", winner: null,
+      shots: 0, pottedHistory: [], message: "Aguardando o segundo jogador.", winner: null, draw: false,
       clients: new Set(), updatedAt: Date.now(), createdAt: Date.now(),
       lastBroadcastAt: 0, recorded: false
     };
@@ -250,7 +251,16 @@ export function createGameServer(options = {}) {
     room.message = result.message;
     if (result.over) {
       const shooterWon = result.message.startsWith("Vitória");
-      room.winner = shooterWon ? room.players[shooterIndex].id : room.players[1 - shooterIndex].id;
+      if (result.winner === "shooter" || (!result.winner && result.message.startsWith("Vitória"))) {
+        room.winner = room.players[shooterIndex].id;
+        room.draw = false;
+      } else if (result.winner === "opponent" || !result.winner) {
+        room.winner = room.players[1 - shooterIndex].id;
+        room.draw = false;
+      } else {
+        room.winner = null;
+        room.draw = true;
+      }
       room.status = "finished";
       if (!room.recorded) {
         room.recorded = true;

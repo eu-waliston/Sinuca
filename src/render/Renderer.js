@@ -46,10 +46,37 @@ export class Renderer{
   }
  }
  drawCue(c,x,y,dx,dy,power){
-  c.save();c.translate(x-dx*(38+power*95),y-dy*(38+power*95));c.rotate(Math.atan2(dy,dx));
-  const g=c.createLinearGradient(0,-5,0,5);g.addColorStop(0,"#f6e4bd");g.addColorStop(.25,"#bd8b50");g.addColorStop(.55,"#694022");g.addColorStop(.8,"#d2ad72");g.addColorStop(1,"#3a2113");
-  c.shadowColor="#0009";c.shadowBlur=6;c.fillStyle=g;c.beginPath();c.moveTo(-285,-1.5);c.lineTo(-22,-2.8);c.lineTo(-5,-4.5);c.lineTo(0,-2.8);c.lineTo(0,2.8);c.lineTo(-5,4.5);c.lineTo(-22,2.8);c.lineTo(-285,1.5);c.closePath();c.fill();
-  c.shadowBlur=0;c.fillStyle="#b8d9e8";c.fillRect(-3,-2.5,4,5);c.fillStyle="#d8b875";c.fillRect(-37,-2,2,4);c.fillRect(-44,-2,2,4);c.restore();
+  c.save();
+  c.translate(x-dx*(42+power*105),y-dy*(42+power*105));
+  c.rotate(Math.atan2(dy,dx));
+  c.scale(1.18,1.42);
+  const g=c.createLinearGradient(0,-6,0,6);
+  g.addColorStop(0,"#f6e4bd");
+  g.addColorStop(.25,"#bd8b50");
+  g.addColorStop(.55,"#694022");
+  g.addColorStop(.8,"#d2ad72");
+  g.addColorStop(1,"#3a2113");
+  c.shadowColor="#0009";
+  c.shadowBlur=7;
+  c.fillStyle=g;
+  c.beginPath();
+  c.moveTo(-335,-1.8);
+  c.lineTo(-25,-3.1);
+  c.lineTo(-6,-5);
+  c.lineTo(0,-3.1);
+  c.lineTo(0,3.1);
+  c.lineTo(-6,5);
+  c.lineTo(-25,3.1);
+  c.lineTo(-335,1.8);
+  c.closePath();
+  c.fill();
+  c.shadowBlur=0;
+  c.fillStyle="#b8d9e8";
+  c.fillRect(-3.5,-2.8,4.5,5.6);
+  c.fillStyle="#d8b875";
+  c.fillRect(-43,-2.2,2.5,4.4);
+  c.fillRect(-51,-2.2,2.5,4.4);
+  c.restore();
  }
  ball(c,b){
   const x=47+b.x,y=47+b.y,r=b.r;c.save();c.shadowColor="#0009";c.shadowBlur=7;c.shadowOffsetY=3;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=b.color;c.fill();c.shadowColor="transparent";

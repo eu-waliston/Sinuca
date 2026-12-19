@@ -99,6 +99,11 @@ function handleOnlineState(state) {
         onlineRecorded = true;
         stats.finish(state.youWon, shots, { mode, opponent: "online" });
         renderStats();
+        showResult(
+            state.draw ? "Empate!" : state.youWon ? "Você venceu!" : `${state.winnerName ?? "O adversário"} venceu!`,
+            state.message || (state.draw ? "A partida terminou empatada." : "A partida online foi encerrada."),
+            { canRematch: false }
+        );
     }
 }
 const onlineClient = new OnlineClient({
@@ -118,6 +123,14 @@ function renderTournamentStatus() {
     $("tournamentStatus").textContent = status;
     $("resetBtn").textContent = tournamentState.finished ? "↻ Novo torneio" : tournamentState.matches ? "↻ Próxima rodada" : "↻ Nova partida";
 }
+function showResult(title, message, { canRematch = true, rematchLabel = "Jogar novamente ↗" } = {}) {
+    $("pauseOverlay").classList.add("hidden");
+    $("resultTitle").textContent = title;
+    $("resultMessage").textContent = message;
+    $("resultRematch").textContent = rematchLabel;
+    $("resultRematch").classList.toggle("hidden", !canRematch);
+    $("resultOverlay").classList.remove("hidden");
+}
 function showGame() { $("homeScreen").classList.add("hidden"); $("gameScreen").classList.remove("hidden"); $("gameScreen").setAttribute("aria-hidden", "false"); }
 function showHome() {
     paused = true;
@@ -125,6 +138,7 @@ function showHome() {
     onlineSession = null;
     onlineSnapshot = null;
     $("onlinePanel").classList.add("hidden");
+    $("resultOverlay").classList.add("hidden");
     $("gameScreen").classList.add("hidden");
     $("homeScreen").classList.remove("hidden");
 }
@@ -165,6 +179,7 @@ function renderStats(){
     }
 }
 async function start() {
+    $("resultOverlay").classList.add("hidden");
     mode = $("homeMode").value;
     opponent = $("homeOpponent").value;
     if (opponent === "online") {
@@ -249,10 +264,27 @@ function endShot() {
 
     if (result.over) {
         over = true;
-        const shooterWon = result.message.startsWith("Vitória");
-        const playerWon = isAiOpponent() ? shooterWon && shooter === "player" : shooterWon;
+        const winnerIndex = result.winner === "shooter"
+            ? shooterIndex
+            : result.winner === "opponent"
+                ? 1 - shooterIndex
+                : null;
+        const playerWon = winnerIndex === 0;
         stats.finish(playerWon, shots, { mode, opponent });
         renderStats();
+
+        let resultTitle = winnerIndex === null
+            ? "Empate!"
+            : opponent === "local"
+                ? `Jogador ${winnerIndex + 1} venceu!`
+                : isAiOpponent()
+                    ? (winnerIndex === 1 ? "A IA venceu!" : "Você venceu!")
+                    : opponent === "none" && winnerIndex === 1
+                        ? "Você perdeu!"
+                        : "Você venceu!";
+        let resultMessage = result.message;
+        let rematchLabel = "Jogar novamente ↗";
+
         if (opponent === "tournament" && tournamentState) {
             tournamentState.matches++;
             if (playerWon) tournamentState.wins++;
@@ -262,7 +294,14 @@ function endShot() {
                 ? (tournamentState.wins >= 2 ? "Torneio concluído: você é o campeão!" : "Torneio concluído: a IA venceu a série.")
                 : `${playerWon ? "Rodada vencida!" : "Rodada perdida."} Placar: ${tournamentState.wins} × ${tournamentState.losses}. Inicie a próxima rodada.`;
             renderTournamentStatus();
+            resultTitle = tournamentState.finished
+                ? (tournamentState.wins >= 2 ? "Você venceu o torneio!" : "A IA venceu o torneio!")
+                : (playerWon ? "Rodada vencida!" : "Rodada perdida!");
+            resultMessage = $("gameMessage").textContent;
+            rematchLabel = tournamentState.finished ? "Novo torneio ↗" : "Próxima rodada ↗";
         }
+
+        showResult(resultTitle, resultMessage, { rematchLabel });
         charging = false;
         power = 0;
     } else if (opponent === "local" && mode !== "practice") {
@@ -316,6 +355,7 @@ if (invitedRoom) {
     $("roomCode").value = invitedRoom.toUpperCase().slice(0, 8);
     $("onlineControls").classList.remove("hidden");
 }
+$("resultHome").onclick = showHome; $("resultRematch").onclick = () => { void start(); };
 $("playBtn").onclick = start; $("homeBrand").onclick = showHome; $("homeBtn").onclick = showHome; $("resetBtn").onclick = start; $("pauseBtn").onclick = () => { paused = !paused; $("pauseOverlay").classList.toggle("hidden", !paused); }; $("resumeBtn").onclick = () => { paused = false; $("pauseOverlay").classList.add("hidden"); last = performance.now(); };
 $("sound").onchange = e => sound = e.target.checked; $("soundToggle").onclick = () => { $("sound").checked = !$("sound").checked; sound = $("sound").checked; }; $("aimAssist").onchange = e => aimAssist = e.target.checked; $("reducedMotion").onchange = e => document.documentElement.classList.toggle("reduced", e.target.checked); $("clearStats").onclick = () => { stats.clear(); renderStats(); }; $("homeMode").onchange = () => { $("homeMode").setAttribute("aria-label", "Modalidade: " + $("homeMode").selectedOptions[0].textContent); }; $("homeOpponent").onchange = () => {
     $("homeOpponent").setAttribute("aria-label", "Adversário: " + $("homeOpponent").selectedOptions[0].textContent);
