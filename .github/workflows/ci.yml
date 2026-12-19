@@ -16,3 +16,5 @@ jobs:
           node-version: 22
       - run: npm run check
       - run: npm test
+      - name: Build production container
+        run: docker build --tag sinuca-table-club:ci .
