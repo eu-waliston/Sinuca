@@ -157,6 +157,7 @@ async function start() {
                 ? await onlineClient.join(roomCode, name)
                 : await onlineClient.create(mode, name);
             mode = onlineSession.mode;
+            $("roomCode").value = "";
             const invite = new URL(window.location.href);
             invite.searchParams.set("room", onlineSession.code);
             $("onlineCode").textContent = onlineSession.code;
