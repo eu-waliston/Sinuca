@@ -8,7 +8,7 @@ import { ShotPlanner } from "./ai/ShotPlanner.js";
 import { StatsStore } from "./services/StatsStore.js";
 import { OnlineClient } from "./services/OnlineClient.js";
 const $ = id => document.getElementById(id), canvas = $("game"), renderer = new Renderer(canvas), physics = new PhysicsEngine(), stats = new StatsStore();
-let balls = [], mode = "practice", opponent = "none", tournamentState = null, onlineSession = null, onlineSnapshot = null, onlineRecorded = false, angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
+let balls = [], mode = "practice", opponent = "none", tournamentState = null, onlineSession = null, onlineSnapshot = null, onlineRecorded = false, onlineLastCollisionAt = 0, angle = 0, power = 0, charging = false, paused = false, spin = { x: 0, y: 0 }, aimAssist = true, sound = true, shots = 0, firstContact = null, railContact = false, potted = [], pottedHistory = [], group = null, groupOwner = null, turn = 0, over = false, last = performance.now(), acc = 0, shotActive = false, currentShooter = "player", aiTimer = 0, aiWait = 0;
 const audio = (() => { let ctx = null, lastSound = 0; return type => { if (!sound) return; try { ctx ??= new AudioContext(); if (ctx.state === "suspended") ctx.resume(); const now = performance.now(); if (type === "ball" && now - lastSound < 28) return; lastSound = now; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = type === "pocket" ? 145 : type === "wall" ? 110 : type === "cue" ? 260 : 520; g.gain.value = type === "cue" ? .055 : .025; o.start(); o.stop(ctx.currentTime + .055); } catch { } } })();
 function stopped() { return physics.allStopped(balls) }
 async function renderLeaderboard() {
@@ -45,6 +45,28 @@ async function renderLeaderboard() {
     }
 }
 function handleOnlineState(state) {
+    const previous = onlineSnapshot;
+    if (previous?.shotActive && state.shotActive) {
+        const strongImpact = state.balls.some(ball => {
+            const old = previous.balls.find(item => item.number === ball.number);
+            return old && old.active && ball.active &&
+                Math.hypot(old.vx - ball.vx, old.vy - ball.vy) > 150;
+        });
+        const now = performance.now();
+        if (strongImpact && now - onlineLastCollisionAt > 90) {
+            onlineLastCollisionAt = now;
+            audio("ball");
+        }
+    }
+    const previousPockets = previous?.pottedHistory?.length ?? 0;
+    if ((state.pottedHistory?.length ?? 0) > previousPockets) {
+        const latest = state.pottedHistory.slice(previousPockets);
+        for (const item of latest) {
+            audio("pocket");
+            const pottedBall = state.balls.find(ball => ball.number === item.number);
+            if (pottedBall) renderer.emit(pottedBall.x, pottedBall.y, item.color, 14, 1.5);
+        }
+    }
     onlineSnapshot = state;
     mode = state.mode;
     balls = state.balls.map(data => Object.assign(new Ball(data.number, data.x, data.y), data));
