@@ -154,7 +154,11 @@ export function createGameServer(options = {}) {
     return player;
   }
 
-  function createRoom(body) {
+  function createRoom(input = {}) {
+    const body = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+    if (rooms.size >= 500) {
+      throw Object.assign(new Error("O servidor atingiu o limite de salas ativas."), { status: 503 });
+    }
     const mode = body.mode === "9ball" ? "9ball" : "8ball";
     let code;
     do { code = randomBytes(4).toString("hex").toUpperCase(); } while (rooms.has(code));
@@ -170,7 +174,8 @@ export function createGameServer(options = {}) {
     return { code, playerId: player.id, mode, status: room.status };
   }
 
-  function joinRoom(room, body) {
+  function joinRoom(room, input = {}) {
+    const body = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     if (room.status !== "waiting" || room.players.length !== 1) {
       throw Object.assign(new Error("Esta sala já está cheia ou em andamento."), { status: 409 });
     }
@@ -182,7 +187,8 @@ export function createGameServer(options = {}) {
     return { code: room.code, playerId: player.id, mode: room.mode, status: room.status };
   }
 
-  function submitShot(room, player, body) {
+  function submitShot(room, player, input = {}) {
+    const body = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     if (room.status !== "playing") throw Object.assign(new Error("A partida não está ativa."), { status: 409 });
     if (room.players[room.turn]?.id !== player.id) {
       throw Object.assign(new Error("Não é a sua vez."), { status: 403 });
@@ -390,8 +396,9 @@ export function createGameServer(options = {}) {
         }
         if (req.method === "POST" && action === "action") {
           const body = await readJson(req);
-          const player = findPlayer(room, body.playerId);
-          return json(res, 202, submitShot(room, player, body));
+          const payload = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+          const player = findPlayer(room, payload.playerId);
+          return json(res, 202, submitShot(room, player, payload));
         }
       }
 
