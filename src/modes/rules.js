@@ -5,7 +5,7 @@ export function evaluate(mode, balls, shot = {}) {
   const potted = Array.isArray(shot.potted) ? shot.potted : [];
   const cueScratch = potted.includes(0);
   const first = shot.firstContact ?? null;
-  const railContact = Boolean(shot.railContact);
+  const railContact = shot.railContact !== false;
   const active = number => balls.some(ball => ball.number === number && ball.active);
   const objectPotted = potted.some(number => number > 0);
   const legalContinuation = objectPotted || railContact;
@@ -51,7 +51,7 @@ export function evaluate(mode, balls, shot = {}) {
     };
   }
 
-  let group = shot.group ?? null;
+  let group = shot.group;
   const openTable = !group;
   const remainingOwn = selected => selected
     ? balls.some(ball => selected.includes(ball.number) &&
@@ -63,15 +63,13 @@ export function evaluate(mode, balls, shot = {}) {
     : ownBeforeShot.includes(first) || (first === 8 && !remainingOwn(ownBeforeShot));
   const wrongGroup = Boolean(group && first && first !== 8 && !ownBeforeShot.includes(first));
   const blackPotted = potted.includes(8);
-  const foul = cueScratch || !legalFirst || !legalContinuation;
+  const openAssignmentFailure = openTable && objectPotted && !potted.includes(first);
+  const foul = cueScratch || !legalFirst || !legalContinuation || openAssignmentFailure;
 
   // Assign groups only after a legal shot on an open table. The first
   // pocketed non-black ball determines the group, not necessarily first contact.
-  if (openTable && !foul) {
-    const firstPocketed = potted.find(number => number > 0 && number !== 8);
-    if (firstPocketed !== undefined) {
-      group = SOLIDS.includes(firstPocketed) ? "solids" : "stripes";
-    }
+  if (openTable && !foul && first && first !== 8 && potted.includes(first)) {
+    group = SOLIDS.includes(first) ? "solids" : "stripes";
   }
 
   const own = group === "solids" ? SOLIDS : STRIPES;
@@ -91,6 +89,8 @@ export function evaluate(mode, balls, shot = {}) {
     message = "Falta: nenhuma bola foi atingida. A vez passa ao adversário.";
   } else if (wrongGroup) {
     message = `Falta: você joga com ${group === "solids" ? "lisas (1–7)" : "riscadas (9–15)"}. Acerte uma bola do seu grupo.`;
+  } else if (openAssignmentFailure) {
+    message = "Falta: a bola encaçapada precisa ser a primeira bola atingida para definir o grupo.";
   } else if (!legalContinuation) {
     message = "Falta: nenhuma bola caiu e nenhuma bola tocou a tabela.";
   } else if (foul) {
