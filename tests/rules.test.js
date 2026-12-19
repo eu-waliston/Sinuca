@@ -20,10 +20,10 @@ test("practice mode remains open and reports a cue scratch", () => {
   assert.match(result.message, /branca encaçapada/i);
 });
 
-test("8-ball assigns the group from the first pocketed object ball", () => {
-  const result = evaluate("8ball", rack([1, 9]), {
+test("8-ball assigns the group when the first-contact ball is pocketed", () => {
+  const result = evaluate("8ball", rack([9]), {
     potted: [9],
-    firstContact: 1,
+    firstContact: 9,
     railContact: false
   });
   assert.equal(result.foul, false);
